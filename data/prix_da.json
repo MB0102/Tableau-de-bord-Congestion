@@ -1,0 +1,10 @@
+{
+  "generated_at": null,
+  "note": "Squelette initial. Rempli automatiquement par scripts/fetch_prix.py via le workflow GitHub Actions (energy-charts.info : /price bzn FR et DE-LU, /public_power country=FR ; SMARD / Bundesnetzagentur, CC BY 4.0). fr_h/de_h = prix horaires (historique backfillé depuis 2023), fr_15/de_15 = prix 15 min (fenêtre récente ~400 j), enr_h = [t, solaire_GW, eolien_GW, conso_GW] horaires.",
+  "fr_h": [],
+  "de_h": [],
+  "fr_15": [],
+  "de_15": [],
+  "enr_h": [],
+  "backfill_to": null
+}
