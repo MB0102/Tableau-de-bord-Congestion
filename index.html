@@ -1,142 +1,1061 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Congestion du réseau électrique français — tableau de bord</title>
-<link rel="stylesheet" href="assets/tufte.css">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<title>Congestion du réseau électrique — France vs Allemagne</title>
 <style>
-  figure { margin: 2.2em 0; max-width: 100%; }
-  figure svg { width: 100%; height: auto; display: block; }
-  figcaption { float: none; max-width: none; font-size: 0.95rem; color: #555; margin-top: 0.6em; line-height: 1.45; }
-  figcaption .src { color: #777; }
-  table { font-size: 0.9rem; width: 100%; }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .note { font-size: 1.05rem; color: #444; width: 100%; }
+  :root { --ink:#111; --mut:#666; --accent:#1f6fb2; --paper:#fff; --up:#1a7f37; --down:#b42318; --warn:#9a6700; }
+  * { box-sizing:border-box; }
+  html { background:var(--paper); }
+  body { margin:0; color:var(--ink); background:var(--paper);
+         font:16px/1.45 Georgia, "Iowan Old Style", "Times New Roman", serif; }
+  main { max-width:980px; margin:0 auto; padding:28px 28px 44px; }
+  h1 { font-size:24px; font-weight:normal; margin:0 0 4px; }
+  .lede { color:var(--mut); font-size:14px; margin:0 0 14px; }
+  .lede a { color:var(--accent); text-decoration:none; border-bottom:1px solid #c9dcf0; }
+  .badge { font-size:12px; color:var(--mut); }
+  .badge.ok { color:var(--up); } .badge.warn { color:var(--warn); }
+  h2 { font-size:12.5px; font-weight:normal; text-transform:uppercase; letter-spacing:.12em;
+       color:var(--mut); margin:30px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--ink); }
+  .controls { font-size:13.5px; color:var(--mut); margin:0 0 10px; }
+  .controls select, .controls input { font:inherit; font-size:13.5px; color:var(--ink); background:transparent;
+       border:none; border-bottom:1px solid #bbb; padding:0 2px; border-radius:0; }
+  .controls button { font:inherit; font-size:13.5px; background:none; border:none; border-bottom:1px solid var(--ink);
+       cursor:pointer; padding:0 2px; color:var(--ink); }
+  .note { font-size:12.5px; color:var(--mut); margin-top:6px; }
+  .note a { color:var(--accent); text-decoration:none; border-bottom:1px solid #c9dcf0; }
+  .warnline { color:var(--warn); }
+  svg { display:block; width:100%; height:auto; touch-action:none; }
+  .chartwrap { position:relative; }
+  .tip { position:absolute; display:none; pointer-events:none; background:#fff; border:1px solid #ccc;
+         padding:4px 8px; font-size:12px; line-height:1.35; box-shadow:0 1px 4px rgba(0,0,0,.18);
+         font-variant-numeric:tabular-nums; white-space:nowrap; z-index:5; }
+  .kpis { display:flex; flex-wrap:wrap; gap:0 34px; margin-top:6px; }
+  .kpi { border-top:2px solid var(--ink); padding:6px 0 2px; min-width:130px; }
+  .kpi .v { font-size:23px; font-variant-numeric:tabular-nums; }
+  .kpi .v small { font-size:13px; color:var(--mut); }
+  .kpi .l { font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); }
+  .kpi .v.neg { color:var(--down); }
+  ul.insights { margin:4px 0 0; padding-left:18px; font-size:14.5px; }
+  ul.insights li { margin:3px 0; }
+  .legend-item { cursor:pointer; }
+  .legend-item.off { opacity:.3; }
+  .hm-legend { display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--mut); margin-top:4px; }
+  .hm-legend .bar { width:180px; height:9px; border:1px solid #ddd;
+       background:linear-gradient(to right, rgba(180,35,24,.85), rgba(180,35,24,.25), #fff 50%, rgba(31,111,178,.25), rgba(31,111,178,.85)); }
+  table { border-collapse:collapse; width:100%; font-size:13.5px; font-variant-numeric:tabular-nums;
+          margin-top:6px; border-top:2px solid var(--ink); }
+  caption { caption-side:top; text-align:left; font-size:12.5px; color:var(--mut); padding-bottom:6px; }
+  th { font-weight:normal; text-transform:uppercase; letter-spacing:.08em; font-size:10.5px; color:var(--mut);
+       text-align:right; padding:4px 8px; border-bottom:1px solid var(--ink); }
+  th:first-child, td:first-child { text-align:left; }
+  td { text-align:right; padding:3px 8px; }
+  tbody tr:last-child td { border-bottom:2px solid var(--ink); }
+  .scroll { max-height:380px; overflow:auto; }
+  .diag { font-size:12.5px; color:var(--mut); margin-top:22px; }
+  .diag summary { cursor:pointer; color:var(--ink); }
+  .diag li { margin:2px 0; }
+  footer { margin-top:30px; font-size:12.5px; color:var(--mut); border-top:1px solid #e8e8e8; padding-top:10px; }
+  footer a { color:var(--accent); text-decoration:none; border-bottom:1px solid #c9dcf0; }
+  code { font-size:12px; }
+  @media print {
+    .controls, .diag { display:none; }
+    .scroll { max-height:none; overflow:visible; }
+    main { max-width:none; padding:0; }
+  }
 </style>
 </head>
 <body>
-<article>
+<main>
+  <h1>Congestion du réseau électrique : France, Allemagne, Europe</h1>
+  <p class="lede">Prix day-ahead, heures à prix négatif et coûts de gestion de la congestion, avec sélecteur de période et zoom au clic-glissé ·
+    équivalent FR du graphique <em>Congestion management</em> du <a href="https://neon.energy/en/dashboard/">dashboard Neon</a> (Allemagne, SMARD) ·
+    voir aussi <a href="https://mb0102.github.io/Tableau-de-bord-TBx/">TBx</a> ·
+    <span class="badge" id="bFR">FR : …</span> <span class="badge" id="bDE">DE : …</span> <span class="badge" id="bENR">EnR : …</span></p>
 
-<h1>Gestion des congestions du réseau électrique français</h1>
-<p class="lede">Le tableau de bord de Neon (<a href="https://neon.energy/en/dashboard/">neon.energy/en/dashboard</a>) suit chaque jour le marché allemand de l&rsquo;électricité, dont un indicateur de <em>congestion management</em> (redispatch et countertrading) alimenté par SMARD et netztransparenz.de. Cette page propose l&rsquo;équivalent pour la <strong>France</strong>, construit uniquement à partir de données publiques (RTE, CRE, ACER, ENTSO-E), dans un style inspiré d&rsquo;Edward Tufte&nbsp;: peu d&rsquo;encre, axes à cadre de plage, étiquettes directes.</p>
+  <p class="controls">
+    période <select id="range">
+      <option value="30">30 j</option><option value="90">90 j</option><option value="365" selected>1 an</option>
+      <option value="2023">année 2023</option><option value="2024">année 2024</option><option value="2025">année 2025</option><option value="2026">année 2026</option>
+      <option value="0">tout</option>
+    </select>
+    du <input type="date" id="d0" /> au <input type="date" id="d1" />
+    · granularité <select id="gran"><option value="15">15 min</option><option value="60" selected>horaire</option><option value="1440">jour</option></select>
+    · <button id="apply">appliquer</button> · <button id="refresh">actualiser</button> · <button id="csvBtn">CSV (période)</button>
+    · <span style="font-size:12px">glisser sur un graphique pour zoomer, double-clic pour revenir</span>
+  </p>
+  <p class="note" id="fresh"></p>
+  <p class="note warnline" id="warn"></p>
 
-<section>
-<h2>1. Le signal prix&nbsp;: les heures à prix négatifs</h2>
-<p>Premier indicateur de tension sur le réseau&nbsp;: lorsque la production renouvelable dépasse la demande et les capacités d&rsquo;export, le prix spot passe sous zéro. En France, le nombre d&rsquo;heures à prix négatif a presque doublé chaque année depuis 2023.</p>
-<figure>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="et-book, ET-Bembo, Palatino, Georgia, serif" font-size="13">
-<rect width="760" height="420" fill="white"/>
-<text x="64" y="28" font-size="17">Heures de prix spot négatifs en France (day-ahead)</text>
-<line x1="64.0" y1="372.0" x2="64.0" y2="56.0" stroke="#333" stroke-width="1"/>
-<text x="56.0" y="60.0" text-anchor="end">513</text>
-<text x="56.0" y="376.0" text-anchor="end">147</text>
-<line x1="64.0" y1="372.0" x2="664.0" y2="372.0" stroke="#333" stroke-width="1"/>
-<text x="64.0" y="390.0" text-anchor="middle">2023</text>
-<text x="664.0" y="390.0" text-anchor="middle">2025</text>
-<polyline points="64.0,372.0 364.0,195.0 664.0,56.0" fill="none" stroke="#222" stroke-width="1.4"/>
-<text x="670.0" y="60.0" fill="#222">heures</text>
-</svg>
-<figcaption>Heures de prix spot day-ahead négatifs en France&nbsp;: 147&nbsp;h en 2023, 352&nbsp;h en 2024, 513&nbsp;h en 2025. <span class="src">Sources&nbsp;: <a href="https://www.rte-france.com/bases-electricite/consommation-electricite/prix-negatifs-electricite">RTE, prix négatifs de l&rsquo;électricité</a>&nbsp;; <a href="https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Eclairage_2_Prix-negatifs.pdf">CRE, Éclairage sur les marchés de gros n°2&nbsp;: les prix négatifs</a>.</span></figcaption>
-</figure>
-</section>
+  <h2>À retenir sur la période</h2>
+  <ul class="insights" id="insights"></ul>
 
-<section>
-<h2>2. L&rsquo;écrêtement des renouvelables</h2>
-<p>Face à ces prix négatifs, les parcs éoliens et solaires sous complément de rémunération modulent volontairement leur production à la baisse. La puissance moyenne écrêtée et le volume écrêté progressent nettement&nbsp;:</p>
-<figure>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="et-book, ET-Bembo, Palatino, Georgia, serif" font-size="13">
-<rect width="760" height="420" fill="white"/>
-<text x="64" y="28" font-size="17">Puissance moyenne éolienne et solaire écrêtée (GW)</text>
-<line x1="64.0" y1="372.0" x2="64.0" y2="56.0" stroke="#333" stroke-width="1"/>
-<text x="56.0" y="60.0" text-anchor="end">5.2</text>
-<text x="56.0" y="376.0" text-anchor="end">3.7</text>
-<line x1="64.0" y1="372.0" x2="664.0" y2="372.0" stroke="#333" stroke-width="1"/>
-<text x="64.0" y="390.0" text-anchor="middle">2023</text>
-<text x="664.0" y="390.0" text-anchor="middle">2025</text>
-<polyline points="64.0,372.0 364.0,245.6 664.0,56.0" fill="none" stroke="#222" stroke-width="1.4"/>
-<text x="670.0" y="60.0" fill="#222">GW</text>
-</svg>
-<figcaption>Puissance moyenne éolienne et solaire écrêtée en France&nbsp;: 3,7&nbsp;GW en 2023, 4,3&nbsp;GW en 2024, 5,2&nbsp;GW en 2025. <span class="src">Source&nbsp;: <a href="https://assets.rte-france.com/prod/public/2026-07/2026-07-15-bilan-previsionnel-fonctionnement-systeme-electrique.pdf">RTE, Bilan prévisionnel 2025-2035, fonctionnement du système électrique</a> (citant le Bilan électrique).</span></figcaption>
-</figure>
-<figure>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="et-book, ET-Bembo, Palatino, Georgia, serif" font-size="13">
-<rect width="760" height="420" fill="white"/>
-<text x="64" y="28" font-size="17">Volume de modulation volontaire des parcs EnR (TWh)</text>
-<line x1="64.0" y1="372.0" x2="64.0" y2="56.0" stroke="#333" stroke-width="1"/>
-<text x="56.0" y="60.0" text-anchor="end">3</text>
-<text x="56.0" y="376.0" text-anchor="end">1.5</text>
-<line x1="64.0" y1="372.0" x2="664.0" y2="372.0" stroke="#333" stroke-width="1"/>
-<text x="64.0" y="390.0" text-anchor="middle">2024</text>
-<text x="664.0" y="390.0" text-anchor="middle">2025</text>
-<polyline points="64.0,372.0 664.0,56.0" fill="none" stroke="#222" stroke-width="1.4"/>
-<text x="670.0" y="60.0" fill="#222">TWh</text>
-</svg>
-<figcaption>Volume de modulation volontaire des parcs éoliens et solaires lors des épisodes de prix négatifs&nbsp;: environ 1,5&nbsp;TWh en 2024, 3,0&nbsp;TWh en 2025 (dont 1,3&nbsp;TWh d&rsquo;éolien terrestre et 1,6&nbsp;TWh de solaire). <span class="src">Source&nbsp;: <a href="https://assets.rte-france.com/prod/public/pdf/web_download/public/2026-03/Bilan-electrique-2025-principaux-resultats.pdf">RTE, Bilan électrique 2025</a>.</span></figcaption>
-</figure>
-<p class="note">En complément, RTE a émis des ordres de sauvegarde (baisses de production imposées hors marché)&nbsp;: 8&nbsp;GWh en 2024 contre 100&nbsp;GWh en 2025 (<a href="https://assets.rte-france.com/prod/public/2025-11/2025-11-27-bilan-surete-2024.pdf">Bilan de sûreté 2024</a>&nbsp;; <a href="https://assets.rte-france.com/prod/public/2026-09/2026-09-18-bilan-surete-2026.pdf">Bilan de sûreté 2025</a>).</p>
-</section>
+  <h2>Indicateurs clés</h2>
+  <div class="kpis" id="kpis"></div>
 
-<section>
-<h2>3. Les coûts, comparés à l&rsquo;Allemagne et à l&rsquo;UE</h2>
-<p>Le coût des actions correctives (redispatch, countertrading) est le poste que suit le graphique <em>congestion management</em> de Neon pour l&rsquo;Allemagne. Pour la France, la CRE évalue à <strong>1&nbsp;590,5&nbsp;M€</strong> les coûts engagés en 2025 (redispatching, countertrading et compensation de la fermeté), contre environ 3,1&nbsp;Md€ pour l&rsquo;Allemagne la même année et 5,4&nbsp;Md€ pour l&rsquo;ensemble de l&rsquo;UE.</p>
-<figure>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" font-family="et-book, ET-Bembo, Palatino, Georgia, serif" font-size="13">
-<rect width="760" height="400" fill="white"/>
-<text x="130" y="30" font-size="17">Coût des actions correctives de gestion des congestions (milliards €)</text>
-<line x1="130" y1="56" x2="130" y2="344" stroke="#333" stroke-width="1"/>
-<text x="130" y="362" text-anchor="middle">0</text>
-<line x1="130" y1="56" x2="670.0" y2="56" stroke="#333" stroke-width="1"/>
-<text x="670.0" y="48" text-anchor="middle">5.4 Md€</text>
-<text x="120" y="84.5" text-anchor="end">France 2025</text>
-<rect x="130" y="65.1" width="159.0" height="29.8" fill="#2c5d8a"/>
-<text x="297.0" y="84.5">1.59</text>
-<text x="120" y="132.5" text-anchor="end">Allemagne 2024</text>
-<rect x="130" y="113.1" width="295.0" height="29.8" fill="#8a8a8a"/>
-<text x="433.0" y="132.5">2.95</text>
-<text x="120" y="180.5" text-anchor="end">Allemagne 2025</text>
-<rect x="130" y="161.1" width="307.0" height="29.8" fill="#8a8a8a"/>
-<text x="445.0" y="180.5">3.07</text>
-<text x="120" y="228.5" text-anchor="end">UE 2023</text>
-<rect x="130" y="209.1" width="400.0" height="29.8" fill="#c4c4c4"/>
-<text x="538.0" y="228.5">4</text>
-<text x="120" y="276.5" text-anchor="end">UE 2024</text>
-<rect x="130" y="257.1" width="430.0" height="29.8" fill="#c4c4c4"/>
-<text x="568.0" y="276.5">4.3</text>
-<text x="120" y="324.5" text-anchor="end">UE 2025</text>
-<rect x="130" y="305.1" width="540.0" height="29.8" fill="#c4c4c4"/>
-<text x="678.0" y="324.5">5.4</text>
-</svg>
-<figcaption>Coût annuel des actions correctives de gestion des congestions, en milliards d&rsquo;euros courants. France 2025&nbsp;: 1,59&nbsp;Md€ (<a href="https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/260407_Rapport_Utilisation_recettes_congestion_2025.pdf">rapport CRE n°2026-03, coûts art.&nbsp;19&nbsp;§2 du règlement marché</a>). Allemagne&nbsp;: 2,95&nbsp;Md€ en 2024 et 3,07&nbsp;Md€ en 2025, Netzengpassmanagement (<a href="https://www.smard.de/en">SMARD / Bundesnetzagentur</a>&nbsp;; <a href="https://www.bundestag.de/presse/hib/kurzmeldungen-1210750">Bundestag, hib 1210750</a>&nbsp;; 30,3&nbsp;TWh de mesures en 2025). UE&nbsp;: ~4,0&nbsp;Md€ en 2023, 4,3&nbsp;Md€ (60&nbsp;TWh) en 2024, 5,4&nbsp;Md€ (70&nbsp;TWh) en 2025 (<a href="https://www.acer.europa.eu/sites/default/files/documents/Publications/ACER-2026-Monitoring-Report-energy-infrastructure-development.pdf">ACER, Energy infrastructure development 2026 Monitoring Report</a>).</figcaption>
-</figure>
-<p class="note">À ne pas confondre&nbsp;: les <em>recettes</em> de congestion aux frontières perçues par RTE (2&nbsp;050,3&nbsp;M€ en 2025, même rapport CRE) sont le produit des enchères de capacités d&rsquo;interconnexion quand les câbles sont saturés&nbsp;: c&rsquo;est un indicateur de congestion <em>aux frontières</em>, pas le coût des redispatch internes.</p>
-</section>
+  <h2>Prix day-ahead (€/MWh)</h2>
+  <div class="chartwrap"><svg id="cPrice" viewBox="0 0 980 300" role="img" aria-label="Courbe du prix day-ahead France et Allemagne"></svg><div class="tip" id="tipPrice"></div></div>
+  <p class="note" id="priceNote">FR en noir, DE-LU en bleu (cliquer sur la légende pour masquer). Zone rouge = prix négatif. Europe/Paris.</p>
 
-<section>
-<h2>4. Tableau récapitulatif — France</h2>
-<table>
-<thead>
-<tr><th>Année</th><th class="num">Heures à prix négatif (h)</th><th class="num">Puissance EnR écrêtée moy. (GW)</th><th class="num">Modulation EnR (TWh)</th><th class="num">Ordres de sauvegarde (GWh)</th><th class="num">Coûts actions correctives (M€)</th><th class="num">Recettes congestion frontières UE (M€)</th></tr>
-</thead>
-<tbody>
-<tr><td>2023</td><td class="num">147</td><td class="num">3,7</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
-<tr><td>2024</td><td class="num">352</td><td class="num">4,3</td><td class="num">1,5</td><td class="num">8</td><td class="num">—</td><td class="num">—</td></tr>
-<tr><td>2025</td><td class="num">513</td><td class="num">5,2</td><td class="num">3,0</td><td class="num">100</td><td class="num">1&nbsp;590,5</td><td class="num">2&nbsp;050,3</td></tr>
-</tbody>
-</table>
-<p class="note">Données téléchargeables&nbsp;: <a href="data/congestion-france.csv">data/congestion-france.csv</a> et <a href="data/couts-congestion-comparatif.csv">data/couts-congestion-comparatif.csv</a>. Les tirets indiquent des valeurs non publiées dans les sources citées.</p>
-</section>
+  <h2>Calendrier des prix : jour × heure</h2>
+  <div class="chartwrap"><svg id="cHeat" viewBox="0 0 980 300" role="img" aria-label="Carte thermique des prix day-ahead par jour et par heure"></svg><div class="tip" id="tipHeat"></div></div>
+  <div class="hm-legend"><span>−50 €/MWh</span><span class="bar"></span><span>+100 €/MWh</span><span id="heatYear"></span></div>
+  <p class="note" id="heatNote">Prix DA FR moyen par heure et par jour (Europe/Paris). Rouge = prix négatif.</p>
 
-<section>
-<h2>5. Méthode et sources</h2>
-<p>Pour reproduire la série détaillée au pas quart-horaire, comme le fait Neon avec SMARD pour l&rsquo;Allemagne, il faut interroger la <strong>ENTSO-E Transparency Platform</strong> (<a href="https://transparency.entsoe.eu">transparency.entsoe.eu</a>) pour la zone France, code <code>10YFR-RTE------C</code>&nbsp;: items <em>Redispatch [14.1.10]</em> et <em>Countertrading [13.1.B]</em>, licence CC&nbsp;BY&nbsp;4.0, accessibles par API REST (jeton gratuit sur demande) ou par extraits CSV (File Library). Côté français, RTE expose aussi ses API d&rsquo;équilibrage sur le <a href="https://data.rte-france.com/catalog">portail data.rte-france.com</a> et ses jeux de données ouverts sur <a href="https://opendata.reseaux-energies.fr">ODRÉ</a>&nbsp;; les bilans et analyses sont sur <a href="https://analysesetdonnees.rte-france.com">analysesetdonnees.rte-france.com</a>.</p>
-<p class="note"><strong>Limites.</strong> Contrairement à l&rsquo;Allemagne, où netztransparenz.de publie le détail des mesures de redispatch ouvrage par ouvrage, la France publie des données agrégées&nbsp;: les séries ENTSO-E pour la zone FR et les chiffres des bilans RTE/CRE ne descendent pas au niveau de chaque ligne ou centrale. La «&nbsp;modulation volontaire&nbsp;» des EnR (écrêtement lors des prix négatifs, mécanisme de complément de rémunération) est distincte des ordres de sauvegarde et du mécanisme d&rsquo;ajustement. Les coûts UE (ACER) agrègent redispatch et countertrading de tous les TSOs de l&rsquo;UE&nbsp;; le périmètre allemand (SMARD) inclut en outre les réserves de réseau.</p>
-</section>
+  <h2>Profil horaire moyen par année</h2>
+  <div class="chartwrap"><svg id="cProf" viewBox="0 0 980 280" role="img" aria-label="Profil horaire moyen du prix day-ahead par année"></svg><div class="tip" id="tipProf"></div></div>
+  <p class="note" id="profNote">Moyenne du prix DA FR par heure du jour, une courbe par année (légende cliquable). Montre le déplacement du creux vers le milieu de journée solaire.</p>
 
-<footer>
-<p class="note">Page générée le 14 décembre 2026. Graphiques SVG statiques de style Tufte (tufte-css, licence MIT), données publiques citées ci-dessus. Dépôt&nbsp;: <a href="https://github.com/MB0102/Tableau-de-bord-Congestion">MB0102/Tableau-de-bord-Congestion</a>.</p>
-</footer>
+  <h2>Prix médian selon la production solaire</h2>
+  <div class="chartwrap"><svg id="cSol" viewBox="0 0 980 260" role="img" aria-label="Prix médian par décile de production solaire"></svg><div class="tip" id="tipSol"></div></div>
+  <p class="note" id="solNote">Prix DA FR médian (horaire) par décile de puissance solaire France. Au-delà d'un seuil de solaire, le prix médian s'effondre, parfois sous zéro.</p>
 
-</article>
+  <h2>Production EnR et consommation (GW)</h2>
+  <div class="chartwrap"><svg id="cMix" viewBox="0 0 980 280" role="img" aria-label="Production solaire, éolienne et consommation en France"></svg><div class="tip" id="tipMix"></div></div>
+  <p class="note" id="mixNote">Aire empilée solaire (jaune) + éolien (bleu), ligne noire = consommation France. Source energy-charts / public_power (SMARD, CC BY 4.0).</p>
+
+  <h2>Coûts de gestion de la congestion comparés (Md€/an)</h2>
+  <div class="chartwrap"><svg id="cCouts" viewBox="0 0 980 280" role="img" aria-label="Coûts de congestion France, Allemagne, UE par année"></svg><div class="tip" id="tipCouts"></div></div>
+  <p class="note" id="coutsNote">Barres groupées par année : France (actions correctives RTE, CRE), Allemagne (Netzengpassmanagement, SMARD/Bundesnetzagentur), UE (redispatch + countertrading, ACER). « n.d. » = non disponible dans les sources publiées.</p>
+
+  <h2>Agrégats mensuels (France)</h2>
+  <div class="scroll">
+  <table id="tbl">
+    <caption>Prix DA FR agrégés par mois (Europe/Paris), sur la période affichée — plafonné à 500 lignes, le CSV exporte tout.</caption>
+    <thead><tr><th>Mois</th><th>Prix moy (€/MWh)</th><th>Prix min</th><th>Prix max</th><th>Heures &lt; 0</th><th>% &lt; 0</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  </div>
+
+  <details class="diag">
+    <summary>Diagnostic des sources</summary>
+    <ul id="diagList"></ul>
+  </details>
+
+  <footer>
+    Prix DA 15 min : <a href="https://api.energy-charts.info/price">energy-charts.info /price</a> (bzn FR, DE-LU ; données SMARD / Bundesnetzagentur, CC BY 4.0), embarqués dans <code>data/prix_da.json</code> par <code>scripts/fetch_prix.py</code> (workflow GitHub Actions) + rechargés en direct côté client avec cache <code>localStorage</code> ·
+    production EnR / conso : <a href="https://api.energy-charts.info/public_power">energy-charts.info /public_power</a> (CC BY 4.0) ·
+    coûts : <a href="https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/260407_Rapport_Utilisation_recettes_congestion_2025.pdf">CRE, rapport n°2026-03</a> (FR 2025 : 1 590,5 M€ d'actions correctives, 2 050,3 M€ de recettes de congestion) ·
+    <a href="https://www.smard.de/en">SMARD</a> / <a href="https://www.bundestag.de/presse/hib/kurzmeldungen-1210750">Bundestag hib 1210750</a> (DE : 3,3 Md€ 2023, 2,95 Md€ 2024, 3,08 Md€ 2025) ·
+    <a href="https://www.acer.europa.eu/sites/default/files/documents/Publications/ACER-2026-Monitoring-Report-energy-infrastructure-development.pdf">ACER Monitoring Report 2026</a> (UE : 4,0 Md€ 2023, 4,3 Md€/60 TWh 2024, 5,4 Md€/70 TWh 2025) ·
+    équivalent FR détaillé : <a href="https://transparency.entsoe.eu">ENTSO-E Transparency Platform</a>, zone <code>10YFR-RTE------C</code> (Redispatch 14.1.10, Countertrading 13.1.B, CC BY 4.0) · <a href="https://data.rte-france.com/catalog">data.rte-france.com</a> · <a href="https://opendata.reseaux-energies.fr">ODRÉ</a>.
+    Page statique zéro CDN, graphiques SVG interactifs générés en JS vanilla.
+  </footer>
+</main>
+<script>
+"use strict";
+/* ============ CONFIG ============ */
+const CONFIG = {
+  tz: "Europe/Paris",
+  prixJson: "data/prix_da.json",
+  coutsJson: "data/couts_congestion.json",
+  statusJson: "data/source_status.json",
+  ecPrice: "https://api.energy-charts.info/price?bzn={bzn}&start={s}&end={e}",
+  ecPower: "https://api.energy-charts.info/public_power?country=FR&start={s}&end={e}"
+};
+const INK = "#111111", ACCENT = "#1f6fb2", UP = "#1a7f37", DOWN = "#b42318", GRAY = "#8c8c8c", SOL = "#e0a800", WIND = "#7aa6c2";
+const COL_YEAR = { "2023": "#9a6700", "2024": ACCENT, "2025": INK, "2026": "#7a3e9d" };
+const $ = id => document.getElementById(id);
+const state = {
+  fr: [], de: [], solar: [], wind: [], load: [],
+  couts: null,
+  range: { start: null, end: null },   // timestamps (s), null = bornes des données
+  gran: 60,
+  hiddenYears: {},
+  hideDE: false,
+  generatedAt: null
+};
+
+/* ============ HELPERS (formatage, dates) ============ */
+const fmtPHM = new Intl.DateTimeFormat("en-CA", { timeZone: CONFIG.tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const fmtD = new Intl.DateTimeFormat("en-CA", { timeZone: CONFIG.tz, year: "numeric", month: "2-digit", day: "2-digit" });
+function dayHour(ts) {
+  const p = {};
+  for (const x of fmtPHM.formatToParts(ts * 1000)) p[x.type] = x.value;
+  return { day: p.year + "-" + p.month + "-" + p.day, hour: +p.hour, minute: +p.minute };
+}
+const isoParis = ts => new Date(ts * 1000).toLocaleString("sv-SE", { timeZone: CONFIG.tz }).replace(" ", "T");
+const fr1 = n => n.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fr2 = n => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fr0 = n => n.toLocaleString("fr-FR", { maximumFractionDigits: 0 });
+const frC = n => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function fetchWithTimeout(url, ms) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  return fetch(url, { signal: ctl.signal, cache: "no-store" }).finally(() => clearTimeout(t));
+}
+const errText = e => (e && e.name === "AbortError") ? "timeout" : (e && e.message) || String(e);
+function diagPush(msg) { const ul = $("diagList"); if (ul) ul.innerHTML += "<li>" + msg + "</li>"; }
+window.addEventListener("error", e => diagPush("erreur JS : " + e.message));
+window.addEventListener("unhandledrejection", e => diagPush("requête échouée : " + errText(e.reason)));
+
+/* ============ OUTILS GRAPHIQUES ============ */
+function niceTicks(min, max, k) {
+  if (min === max) { min -= 1; max += 1; }
+  const span = max - min, step0 = span / k;
+  const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const norm = step0 / mag;
+  const step = (norm >= 5 ? 10 : norm >= 2 ? 5 : norm >= 1 ? 2 : 1) * mag;
+  const out = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(v);
+  return out;
+}
+const uniq = arr => [...new Set(arr.map(v => +v.toFixed(6)))];
+function el(tag, attrs, text) {
+  let s = "<" + tag;
+  for (const k in attrs) s += " " + k + '="' + attrs[k] + '"';
+  s += ">";
+  if (text != null) s += text;
+  return s + "</" + tag + ">";
+}
+function linePath(vals, x, y, color, width, dash) {
+  let d = "", pen = false;
+  vals.forEach((v, i) => {
+    if (v == null || !isFinite(v)) { pen = false; return; }
+    d += (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1) + " ";
+    pen = true;
+  });
+  if (!d) return "";
+  return el("path", { d: d.trim(), fill: "none", stroke: color, "stroke-width": (width || 1.5), "stroke-linejoin": "round", "stroke-linecap": "round", ...(dash ? { "stroke-dasharray": dash } : {}) });
+}
+function axes(out, left, plotW, y, min, max, ticks, fmt) {
+  out += el("line", { x1: left, y1: y(min).toFixed(1), x2: left, y2: y(max).toFixed(1), stroke: INK, "stroke-width": 1 });
+  const kept = [];
+  for (const t of ticks.slice().sort((a, b) => a - b)) {
+    if (kept.length && Math.abs(y(t) - y(kept[kept.length - 1])) < 11) continue;
+    kept.push(t);
+  }
+  for (const t of kept) {
+    out += el("line", { x1: left - 4, y1: y(t).toFixed(1), x2: left, y2: y(t).toFixed(1), stroke: INK, "stroke-width": 1 });
+    if (t !== 0) out += el("line", { x1: left, y1: y(t).toFixed(1), x2: left + plotW, y2: y(t).toFixed(1), stroke: "#f2f2f2", "stroke-width": 1 });
+    out += el("text", { x: left - 8, y: (y(t) + 3.5).toFixed(1), "text-anchor": "end", "font-size": 10, fill: "#666" }, (fmt || fr1)(t));
+  }
+  return out;
+}
+function xTimeLabels(out, pts, x, yBase, n) {
+  out += el("line", { x1: x(0).toFixed(1), y1: yBase, x2: x(n - 1).toFixed(1), y2: yBase, stroke: INK, "stroke-width": 1 });
+  const nt = Math.min(6, n);
+  for (let k = 0; k < nt; k++) {
+    const i = Math.round(k * (n - 1) / Math.max(1, nt - 1));
+    const d = dayHour(pts[i][0]).day;
+    out += el("line", { x1: x(i).toFixed(1), y1: yBase, x2: x(i).toFixed(1), y2: yBase + 4, stroke: INK, "stroke-width": 1 });
+    out += el("text", { x: x(i).toFixed(1), y: yBase + 16, "text-anchor": "middle", "font-size": 10, fill: "#666" },
+      d.slice(8) + "/" + d.slice(5, 7) + (k === nt - 1 ? "/" + d.slice(2, 4) : ""));
+  }
+  return out;
+}
+/* Aire sous la courbe jusqu'à une valeur de référence (ex. 0) pour remplir la zone négative */
+function areaPath(vals, x, y, yRef) {
+  let d = "", pen = false;
+  vals.forEach((v, i) => {
+    if (v == null || !isFinite(v)) { pen = false; return; }
+    d += (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1) + " ";
+    pen = true;
+  });
+  if (!d) return "";
+  let last = -1, first = -1;
+  vals.forEach((v, i) => { if (v != null && isFinite(v)) { if (first < 0) first = i; last = i; } });
+  if (first < 0) return "";
+  d += "L" + x(last).toFixed(1) + " " + y(yRef).toFixed(1) + " L" + x(first).toFixed(1) + " " + y(yRef).toFixed(1) + " Z";
+  return el("path", { d: d.trim(), fill: "rgba(180,35,24,0.18)", stroke: "none" });
+}
+
+/* ============ SÉLECTION / ZOOM / CROSSHAIR ============ */
+function attachInteractions(svg, tip, pts, x, y, fmtHtml, onZoom) {
+  const NS = "http://www.w3.org/2000/svg";
+  let xh = svg.querySelector("#xh-" + svg.id), sel = svg.querySelector("#sel-" + svg.id);
+  if (!xh) {
+    xh = document.createElementNS(NS, "g"); xh.id = "xh-" + svg.id; svg.appendChild(xh);
+    sel = document.createElementNS(NS, "rect"); sel.id = "sel-" + svg.id; sel.setAttribute("fill", "rgba(31,111,178,.12)"); sel.setAttribute("stroke", ACCENT); sel.setAttribute("visibility", "hidden"); svg.appendChild(sel);
+  }
+  xh.innerHTML = "";
+  let drag = null;
+  const pos = evt => {
+    const r = svg.getBoundingClientRect();
+    const px = (evt.clientX - r.left) * (svg.viewBox.baseVal.width / r.width);
+    return px;
+  };
+  svg.onmousedown = evt => { drag = { x0: pos(evt) }; sel.setAttribute("x", drag.x0); sel.setAttribute("y", 0); sel.setAttribute("height", svg.viewBox.baseVal.height); sel.setAttribute("width", 0); sel.setAttribute("visibility", "visible"); };
+  svg.onmousemove = evt => {
+    const px = pos(evt);
+    if (drag) {
+      sel.setAttribute("x", Math.min(drag.x0, px));
+      sel.setAttribute("width", Math.abs(px - drag.x0));
+      return;
+    }
+    if (!pts.length) return;
+    const n = pts.length;
+    const plotW = svg.viewBox.baseVal.width - (+svg.dataset.left || 52) - (+svg.dataset.right || 16);
+    const left = +svg.dataset.left || 52;
+    let i = Math.round((px - left) / plotW * (n - 1));
+    i = Math.max(0, Math.min(n - 1, i));
+    xh.innerHTML = el("line", { x1: x(i).toFixed(1), y1: 0, x2: x(i).toFixed(1), y2: svg.viewBox.baseVal.height, stroke: "#999", "stroke-width": .7, "stroke-dasharray": "3 3" }) +
+      el("circle", { cx: x(i).toFixed(1), cy: y(pts[i][1]).toFixed(1), r: 3.4, fill: "#fff", stroke: INK, "stroke-width": 1.2 });
+    const r = svg.getBoundingClientRect();
+    tip.style.display = "block";
+    tip.innerHTML = fmtHtml(pts[i]);
+    const pxPage = window.scrollX + r.left + (x(i) / svg.viewBox.baseVal.width) * r.width;
+    const pyPage = window.scrollY + r.top + (y(pts[i][1]) / svg.viewBox.baseVal.height) * r.height;
+    tip.style.left = Math.min(pxPage + 12, window.scrollX + r.left + r.width - 200) + "px";
+    tip.style.top = Math.max(window.scrollY + r.top + 4, pyPage - 12) + "px";
+  };
+  svg.onmouseleave = () => { tip.style.display = "none"; xh.innerHTML = ""; };
+  svg.onmouseup = evt => {
+    if (!drag) return;
+    const px = pos(evt);
+    sel.setAttribute("visibility", "hidden");
+    const drag0 = drag; drag = null;
+    if (Math.abs(px - drag0.x0) > 15 && pts.length > 1) {
+      const n = pts.length, left = +svg.dataset.left || 52, plotW = svg.viewBox.baseVal.width - left - (+svg.dataset.right || 16);
+      let i0 = Math.round((Math.min(drag0.x0, px) - left) / plotW * (n - 1));
+      let i1 = Math.round((Math.max(drag0.x0, px) - left) / plotW * (n - 1));
+      i0 = Math.max(0, Math.min(n - 1, i0)); i1 = Math.max(0, Math.min(n - 1, i1));
+      if (i1 > i0 && onZoom) onZoom(pts[i0][0], pts[i1][0]);
+    }
+  };
+  svg.ondblclick = () => { if (onZoom) onZoom(null, null); };
+}
+
+/* ============ FENÊTRE & AGRÉGATION ============ */
+function dataBounds() {
+  let mn = Infinity, mx = -Infinity;
+  for (const p of state.fr) { if (p[0] < mn) mn = p[0]; if (p[0] > mx) mx = p[0]; }
+  if (!state.fr.length) { mn = Math.floor(Date.now() / 1000) - 365 * 86400; mx = Math.floor(Date.now() / 1000); }
+  return { mn, mx };
+}
+function applyPreset() {
+  const v = $("range").value;
+  const b = dataBounds();
+  if (v === "0") { state.range = { start: null, end: null }; }
+  else if (/^\d{4}$/.test(v)) {
+    const y0 = Date.UTC(+v, 0, 1) / 1000, y1 = Date.UTC(+v + 1, 0, 1) / 1000;
+    state.range = { start: Math.max(y0, b.mn), end: Math.min(y1, b.mx) };
+  } else {
+    const n = +v;
+    state.range = { start: b.mx - n * 86400, end: null };
+  }
+  syncDateInputs();
+}
+function syncDateInputs() {
+  const b = dataBounds();
+  const s = state.range.start != null ? state.range.start : b.mn;
+  const e = state.range.end != null ? state.range.end : b.mx;
+  $("d0").value = dayHour(s).day;
+  $("d1").value = dayHour(e - 86400).day;
+}
+function windowPts(pts) {
+  const b = dataBounds();
+  const s = state.range.start != null ? state.range.start : b.mn;
+  const e = state.range.end != null ? state.range.end : b.mx;
+  return pts.filter(p => p[0] >= s && p[0] < e + 86400);
+}
+function aggregate(pts, stepMin) {
+  if (stepMin === 15) {
+    if (pts.length <= 6000) return pts;
+    const stride = Math.ceil(pts.length / 6000), out = [];
+    for (let i = 0; i < pts.length; i += stride) out.push(pts[i]);
+    return out;
+  }
+  const step = stepMin * 60;
+  const m = new Map();
+  for (const [t, p] of pts) {
+    const key = Math.floor(t / step) * step;
+    if (!m.has(key)) m.set(key, [0, 0, Infinity, -Infinity]);
+    const s = m.get(key); s[0] += p; s[1]++;
+    if (p < s[2]) s[2] = p;
+    if (p > s[3]) s[3] = p;
+  }
+  return [...m.entries()].map(([t, s]) => [t, s[0] / s[1], s[2], s[3]]).sort((a, b) => a[0] - b[0]);
+}
+function median(arr) {
+  if (!arr.length) return null;
+  const a = arr.slice().sort((x, y) => x - y);
+  const m = Math.floor(a.length / 2);
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+/* ============ RENDU : PRIX DA ============ */
+function renderPrice() {
+  const svg = $("cPrice"), tip = $("tipPrice");
+  const W = 980, left = 52, right = 16, top = 18, bot = 30, H = 300;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.dataset.left = left; svg.dataset.right = right;
+  const pts = aggregate(windowPts(state.fr), state.gran);
+  const dePts = aggregate(windowPts(state.de), state.gran);
+  const n = pts.length;
+  if (!n) {
+    svg.innerHTML = el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", "font-size": 14, fill: "#9a6700" }, "Aucune donnée FR sur la période — voir le diagnostic.");
+    $("priceNote").textContent = "data/prix_da.json vide ou absent, et pas de données live.";
+    return;
+  }
+  const plotW = W - left - right, plotH = H - top - bot;
+  const x = i => left + (n === 1 ? plotW / 2 : i * plotW / (n - 1));
+  let min = Math.min(0, ...pts.map(p => p[1]));
+  let max = Math.max(0, ...pts.map(p => p[1]));
+  if (dePts.length) { min = Math.min(min, ...dePts.map(p => p[1])); max = Math.max(max, ...dePts.map(p => p[1])); }
+  if (max - min < 1e-9) { min -= 1; max += 1; }
+  const y = v => top + plotH - (v - min) / (max - min) * plotH;
+  let out = "";
+  out = axes(out, left, plotW, y, min, max, uniq([min, max, 0].concat(niceTicks(min, max, 4))));
+  out += el("line", { x1: left, y1: y(0).toFixed(1), x2: left + plotW, y2: y(0).toFixed(1), stroke: INK, "stroke-width": 1 });
+  out += xTimeLabels(out, pts, x, top + plotH, n);
+  out += areaPath(pts.map(p => p[1]), x, y, 0); // zone négative
+  if (dePts.length && !state.hideDE) {
+    const dn = dePts.length;
+    const xd = i => left + (dn === 1 ? plotW / 2 : i * plotW / (dn - 1));
+    out += linePath(dePts.map(p => p[1]), xd, y, ACCENT, 1.1, "4 3");
+  }
+  out += linePath(pts.map(p => p[1]), x, y, INK, 1.5);
+  // légende cliquable
+  let lx = left + 4;
+  const leg = [["FR", INK], ["DE-LU", ACCENT]];
+  const showDE = !state.hideDE;
+  for (const [lab, col] of leg) {
+    if (lab === "DE-LU" && !dePts.length) continue;
+    const g = el("g", { "class": "legend-item" + ((lab === "DE-LU" && !showDE) ? " off" : ""), "data-serie": lab });
+    out += g.replace(">", ">" + el("line", { x1: lx.toFixed(1), y1: (top - 9).toFixed(1), x2: (lx + 18).toFixed(1), y2: (top - 9).toFixed(1), stroke: col, "stroke-width": 2 }) + el("text", { x: (lx + 22).toFixed(1), y: (top - 5).toFixed(1), "font-size": 11, fill: col }, lab));
+    lx += 22 + lab.length * 6.6 + 20;
+  }
+  // max/min annotés
+  let mi = 0, ni = 0;
+  for (let i = 1; i < n; i++) { if (pts[i][1] > pts[mi][1]) mi = i; if (pts[i][1] < pts[ni][1]) ni = i; }
+  out += el("circle", { cx: x(mi).toFixed(1), cy: y(pts[mi][1]).toFixed(1), r: 3, fill: "none", stroke: INK, "stroke-width": 1 });
+  out += el("text", { x: x(mi).toFixed(1), y: Math.max(top + 10, y(pts[mi][1]) - 7).toFixed(1), "text-anchor": "middle", "font-size": 10, fill: "#666", stroke: "#fff", "stroke-width": 3, "paint-order": "stroke" }, "max " + fr2(pts[mi][1]));
+  if (pts[ni][1] < 0) {
+    out += el("circle", { cx: x(ni).toFixed(1), cy: y(pts[ni][1]).toFixed(1), r: 3, fill: "none", stroke: DOWN, "stroke-width": 1 });
+    out += el("text", { x: x(ni).toFixed(1), y: Math.min(top + plotH - 4, y(pts[ni][1]) + 13).toFixed(1), "text-anchor": "middle", "font-size": 10, fill: DOWN, stroke: "#fff", "stroke-width": 3, "paint-order": "stroke" }, "min " + fr2(pts[ni][1]));
+  }
+  svg.innerHTML = out;
+  // interactions
+  attachInteractions(svg, tip, pts, x, y,
+    p => isoParis(p[0]) + "<br>FR <b>" + fr2(p[1]) + " €/MWh</b>",
+    (z0, z1) => { if (z0 == null) { applyPreset(); } else { state.range = { start: z0, end: z1 }; syncDateInputs(); } renderAll(); });
+  // clic légende
+  svg.querySelectorAll(".legend-item").forEach(g => {
+    g.style.cursor = "pointer";
+    g.onclick = () => { state.hideDE = !state.hideDE; renderAll(); };
+  });
+  const neg = pts.filter(p => p[1] < 0).length;
+  $("priceNote").textContent = n + " pts FR" + (dePts.length ? " · " + dePts.length + " pts DE" : "") +
+    " · " + neg + " pts &lt; 0 (" + (n ? Math.round(1000 * neg / n) / 10 : 0) + " %) · min " + fr2(Math.min(...pts.map(p => p[1]))) +
+    " · moy " + fr1(pts.reduce((a, p) => a + p[1], 0) / n) + " €/MWh · Europe/Paris. Glisser pour zoomer, double-clic pour revenir.";
+}
+
+/* ============ RENDU : HEATMAP ============ */
+function renderHeat() {
+  const svg = $("cHeat"), tip = $("tipHeat");
+  const W = 980, left = 34, right = 10, top = 16, bot = 22, H = 300;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  const pts = aggregate(windowPts(state.fr), 60); // horaire pour la heatmap
+  if (!pts.length) { svg.innerHTML = el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", "font-size": 13, fill: "#9a6700" }, "Pas de données."); return; }
+  // bornes : année de la fenêtre (ou fenêtre entière si < 370 j)
+  const b = dataBounds();
+  const s = state.range.start != null ? state.range.start : b.mn;
+  const e = state.range.end != null ? state.range.end : b.mx;
+  let y0, y1;
+  if (e - s > 370 * 86400) { const y = dayHour(s).day.slice(0, 4); y0 = Date.UTC(+y, 0, 1) / 1000; y1 = Date.UTC(+y + 1, 0, 1) / 1000; $("heatYear").textContent = "année " + y; }
+  else { y0 = s; y1 = e; $("heatYear").textContent = "période " + dayHour(s).day + " → " + dayHour(e).day; }
+  const days = [];
+  for (let t = Math.floor(y0 / 86400) * 86400; t < y1; t += 86400) days.push(t);
+  const nd = days.length;
+  const cellW = (W - left - right) / nd, cellH = (H - top - bot) / 24;
+  const map = new Map();
+  for (const p of pts) {
+    if (p[0] < y0 || p[0] >= y1) continue;
+    const dh = dayHour(p[0]);
+    const di = Math.floor((Math.floor(p[0] / 86400) * 86400 - Math.floor(y0 / 86400) * 86400) / 86400);
+    const key = di * 24 + dh.hour;
+    if (!map.has(key)) map.set(key, [0, 0]);
+    const c = map.get(key); c[0] += p[1]; c[1]++;
+  }
+  const col = v => {
+    if (v < 0) { const a = Math.min(1, -v / 50); return "rgba(180,35,24," + (0.15 + 0.7 * a).toFixed(2) + ")"; }
+    const a = Math.min(1, v / 100); return "rgba(31,111,178," + (0.08 + 0.72 * a).toFixed(2) + ")";
+  };
+  let out = "";
+  for (const [key, c] of map) {
+    const di = Math.floor(key / 24), h = key % 24;
+    if (di >= nd) continue;
+    const v = c[0] / c[1];
+    out += el("rect", { x: (left + di * cellW).toFixed(1), y: (top + (23 - h) * cellH).toFixed(1), width: Math.max(0.5, cellW - 0.4).toFixed(2), height: Math.max(0.5, cellH - 0.4).toFixed(2), fill: col(v), "data-key": key, "data-v": v.toFixed(2), "data-t": days[di] ? dayHour(days[di]).day : "", "data-h": h });
+  }
+  // axe heures (toutes les 3 h)
+  for (let h = 0; h < 24; h += 3) {
+    out += el("text", { x: left - 6, y: (top + (23 - h) * cellH + cellH / 2 + 3).toFixed(1), "text-anchor": "end", "font-size": 9.5, fill: "#666" }, h + "h");
+  }
+  // axe jours : 1er de chaque mois
+  const monthsSeen = new Set();
+  for (let di = 0; di < nd; di++) {
+    const d = dayHour(days[di]).day;
+    const m = d.slice(0, 7);
+    if (!monthsSeen.has(m)) {
+      monthsSeen.add(m);
+      out += el("text", { x: (left + di * cellW + cellW / 2).toFixed(1), y: H - 6, "text-anchor": "middle", "font-size": 9.5, fill: "#666" }, d.slice(5, 7) + "/" + d.slice(2, 4));
+    }
+  }
+  out += el("line", { x1: left, y1: top + (H - top - bot), x2: W - right, y2: top + (H - top - bot), stroke: INK, "stroke-width": 1 });
+  out += el("line", { x1: left, y1: top, x2: left, y2: top + (H - top - bot), stroke: INK, "stroke-width": 1 });
+  svg.innerHTML = out;
+  svg.onmousemove = evt => {
+    const r = svg.getBoundingClientRect();
+    const px = (evt.clientX - r.left) * (W / r.width), py = (evt.clientY - r.top) * (H / r.height);
+    const di = Math.floor((px - left) / cellW), h = 23 - Math.floor((py - top) / cellH);
+    if (di < 0 || di >= nd || h < 0 || h > 23) { tip.style.display = "none"; return; }
+    const c = map.get(di * 24 + h);
+    const d = dayHour(days[di]).day;
+    tip.style.display = "block";
+    tip.innerHTML = d + " · " + h + "h<br>prix moy <b>" + (c ? fr2(c[0] / c[1]) : "n.d.") + " €/MWh</b>";
+    tip.style.left = (window.scrollX + r.left + Math.min(px / W * r.width + 12, r.width - 170)) + "px";
+    tip.style.top = (window.scrollY + r.top + Math.max(4, py / H * r.height - 34)) + "px";
+  };
+  svg.onmouseleave = () => { tip.style.display = "none"; };
+  const negH = [...map.values()].filter(c => c[0] / c[1] < 0).length;
+  $("heatNote").textContent = nd + " jours × 24 h · " + negH + " cellules horaires à prix moyen négatif · échelle : rouge ≤ −50, blanc = 0, bleu ≥ +100 €/MWh.";
+}
+
+/* ============ RENDU : PROFIL HORAIRE PAR ANNÉE ============ */
+function renderProf() {
+  const svg = $("cProf"), tip = $("tipProf");
+  const W = 980, left = 52, right = 16, top = 26, bot = 26, H = 280;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.dataset.left = left; svg.dataset.right = right;
+  const pts = aggregate(windowPts(state.fr), 60);
+  if (!pts.length) { svg.innerHTML = el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", "font-size": 13, fill: "#9a6700" }, "Pas de données."); return; }
+  const byYear = new Map();
+  for (const p of pts) {
+    const dh = dayHour(p[0]);
+    const y = dh.day.slice(0, 4);
+    if (!byYear.has(y)) byYear.set(y, new Map());
+    const m = byYear.get(y);
+    const k = dh.hour;
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(p[1]);
+  }
+  const years = [...byYear.keys()].sort();
+  const plotW = W - left - right, plotH = H - top - bot;
+  const x = h => left + h / 23 * plotW;
+  let min = Math.min(0, Infinity), max = -Infinity;
+  const series = {};
+  for (const y of years) {
+    const arr = [];
+    for (let h = 0; h < 24; h++) { const v = byYear.get(y).get(h); arr.push(v && v.length ? v.reduce((a, b) => a + b, 0) / v.length : null); if (arr[h] != null) { min = Math.min(min, arr[h]); max = Math.max(max, arr[h]); } }
+    series[y] = arr;
+  }
+  if (min === Infinity) { svg.innerHTML = el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", "font-size": 13, fill: "#9a6700" }, "Pas de données horaires."); return; }
+  if (max - min < 1e-9) { min -= 1; max += 1; }
+  const y = v => top + plotH - (v - min) / (max - min) * plotH;
+  let out = axes("", left, plotW, y, min, max, uniq([min, max, 0].concat(niceTicks(min, max, 4))));
+  out += el("line", { x1: left, y1: y(0).toFixed(1), x2: left + plotW, y2: y(0).toFixed(1), stroke: INK, "stroke-width": 1 });
+  for (let h = 0; h < 24; h += 3) {
+    out += el("line", { x1: x(h).toFixed(1), y1: top + plotH, x2: x(h).toFixed(1), y2: top + plotH + 4, stroke: INK, "stroke-width": 1 });
+    out += el("text", { x: x(h).toFixed(1), y: top + plotH + 16, "text-anchor": "middle", "font-size": 10, fill: "#666" }, h + "h");
+  }
+  let lx = left + 4;
+  for (const yr of years) {
+    if (state.hiddenYears[yr]) continue;
+    out += linePath(series[yr], h => x(h), y, COL_YEAR[yr] || GRAY, 1.6);
+  }
+  for (const yr of years) {
+    const col = COL_YEAR[yr] || GRAY;
+    out += el("g", { "class": "legend-item" + (state.hiddenYears[yr] ? " off" : ""), "data-year": yr },
+      el("line", { x1: lx.toFixed(1), y1: (top - 12).toFixed(1), x2: (lx + 18).toFixed(1), y2: (top - 12).toFixed(1), stroke: col, "stroke-width": 2 }) +
+      el("text", { x: (lx + 22).toFixed(1), y: (top - 8).toFixed(1), "font-size": 11, fill: col }, yr));
+    lx += 22 + yr.length * 6.6 + 20;
+  }
+  svg.innerHTML = out;
+  svg.querySelectorAll(".legend-item").forEach(g => {
+    g.style.cursor = "pointer";
+    g.onclick = () => { state.hiddenYears[g.dataset.year] = !state.hiddenYears[g.dataset.year]; renderAll(); };
+  });
+  // crosshair simple (valeur par heure)
+  svg.onmousemove = evt => {
+    const r = svg.getBoundingClientRect();
+    const px = (evt.clientX - r.left) * (W / r.width);
+    let h = Math.round((px - left) / plotW * 23);
+    h = Math.max(0, Math.min(23, h));
+    const vals = years.filter(yr => !state.hiddenYears[yr]).map(yr => series[yr][h]).filter(v => v != null);
+    tip.style.display = "block";
+    tip.innerHTML = h + "h<br>" + years.filter(yr => !state.hiddenYears[yr]).map(yr => '<span style="color:' + (COL_YEAR[yr] || GRAY) + '">' + yr + " : " + (series[yr][h] != null ? fr1(series[yr][h]) : "n.d.") + " €/MWh</span>").join("<br>");
+    tip.style.left = (window.scrollX + r.left + Math.min(px / W * r.width + 12, r.width - 150)) + "px";
+    tip.style.top = (window.scrollY + r.top + 20) + "px";
+  };
+  svg.onmouseleave = () => { tip.style.display = "none"; };
+  // insight : heure médiane des prix négatifs par année
+  let txt = years.join(", ") + " · échelle €/MWh";
+  const negHours = {};
+  for (const p of pts) if (p[1] < 0) { const dh = dayHour(p[0]); const yr = dh.day.slice(0, 4); (negHours[yr] = negHours[yr] || []).push(dh.hour + dh.minute / 60); }
+  const mh = {};
+  for (const yr in negHours) mh[yr] = median(negHours[yr]);
+  $("profNote").textContent = txt + (Object.keys(mh).length ? " · heure médiane des prix négatifs : " + Object.keys(mh).sort().map(yr => yr + " = " + mh[yr].toFixed(1) + "h").join(" ; ") : "") + ". Légende cliquable.";
+}
+/* ============ RENDU : DÉCILES SOLAIRES ============ */
+function renderSol() {
+  const svg = $("cSol"), tip = $("tipSol");
+  const W = 980, left = 52, right = 16, top = 18, bot = 34, H = 260;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.dataset.left = left; svg.dataset.right = right;
+  const prix = aggregate(windowPts(state.fr), 60);
+  const sol = windowPts(state.solar);
+  if (!prix.length || !sol.length) {
+    svg.innerHTML = el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", "font-size": 13, fill: "#9a6700" },
+      "Données solaires indisponibles sur la période (energy-charts /public_power) — voir le diagnostic.");
+    $("solNote").textContent = "Il faut les séries de production solaire (data/prix_da.json bloc enr_h, ou live energy-charts).";
+    return;
+  }
+  const solMap = new Map(sol.map(p => [Math.floor(p[0] / 3600) * 3600, p[1]]));
+  const pairs = [];
+  for (const p of prix) {
+    const k = Math.floor(p[0] / 3600) * 3600;
+    if (solMap.has(k)) pairs.push([solMap.get(k), p[1]]);
+  }
+  if (!pairs.length) { svg.innerHTML = el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", "font-size": 13, fill: "#9a6700" }, "Pas de recouvrement prix / solaire."); return; }
+  pairs.sort((a, b) => a[0] - b[0]);
+  const q = pairs.length / 10;
+  const dec = [];
+  for (let d = 0; d < 10; d++) {
+    const seg = pairs.slice(Math.floor(d * q), Math.floor((d + 1) * q));
+    if (!seg.length) continue;
+    dec.push({
+      d: d + 1,
+      solMin: seg[0][0], solMax: seg[seg.length - 1][0],
+      solMoy: seg.reduce((a, s) => a + s[0], 0) / seg.length,
+      prixMed: median(seg.map(s => s[1])),
+      prixMoy: seg.reduce((a, s) => a + s[1], 0) / seg.length,
+      neg: seg.filter(s => s[1] < 0).length / seg.length
+    });
+  }
+  const plotW = W - left - right, plotH = H - top - bot;
+  const bw = plotW / 10;
+  let min = Math.min(0, ...dec.map(d => d.prixMed)), max = Math.max(0, ...dec.map(d => d.prixMed));
+  if (max - min < 1e-9) { min -= 1; max += 1; }
+  const y = v => top + plotH - (v - min) / (max - min) * plotH;
+  let out = axes("", left, plotW, y, min, max, uniq([min, max, 0].concat(niceTicks(min, max, 4))));
+  out += el("line", { x1: left, y1: y(0).toFixed(1), x2: left + plotW, y2: y(0).toFixed(1), stroke: INK, "stroke-width": 1 });
+  dec.forEach((d, i) => {
+    const x0 = left + i * bw;
+    out += el("rect", { x: (x0 + 3).toFixed(1), y: y(Math.max(0, d.prixMed)).toFixed(1), width: (bw - 6).toFixed(1), height: Math.abs(y(d.prixMed) - y(0)).toFixed(1), fill: d.prixMed < 0 ? "rgba(180,35,24,.75)" : "rgba(31,111,178,.75)" });
+    out += el("text", { x: (x0 + bw / 2).toFixed(1), y: y(d.prixMed) + (d.prixMed >= 0 ? -5 : 12).toFixed(1), "text-anchor": "middle", "font-size": 9.5, fill: "#444" }, fr0(d.prixMed));
+    out += el("text", { x: (x0 + bw / 2).toFixed(1), y: top + plotH + 14, "text-anchor": "middle", "font-size": 9.5, fill: "#666" }, "D" + d.d);
+    out += el("text", { x: (x0 + bw / 2).toFixed(1), y: top + plotH + 26, "text-anchor": "middle", "font-size": 9, fill: "#999" }, fr0(d.solMoy) + " GW");
+  });
+  out += el("text", { x: left + plotW / 2, y: H - 2, "text-anchor": "middle", "font-size": 10.5, fill: "#666" }, "décile de production solaire (GW moyen sous chaque barre)");
+  svg.innerHTML = out;
+  svg.onmousemove = evt => {
+    const r = svg.getBoundingClientRect();
+    const px = (evt.clientX - r.left) * (W / r.width);
+    const i = Math.floor((px - left) / bw);
+    if (i < 0 || i >= dec.length) { tip.style.display = "none"; return; }
+    const d = dec[i];
+    tip.style.display = "block";
+    tip.innerHTML = "D" + d.d + " · solaire " + fr0(d.solMin) + "–" + fr0(d.solMax) + " GW<br>prix médian <b>" + fr2(d.prixMed) + " €/MWh</b> · " + (d.neg * 100).toFixed(0) + " % d'heures &lt; 0";
+    tip.style.left = (window.scrollX + r.left + Math.min(px / W * r.width + 12, r.width - 200)) + "px";
+    tip.style.top = (window.scrollY + r.top + 10) + "px";
+  };
+  svg.onmouseleave = () => { tip.style.display = "none"; };
+  const dTop = dec[dec.length - 1], dBot = dec[0];
+  $("solNote").textContent = pairs.length + " heures communes · prix médian " + fr2(dBot.prixMed) + " €/MWh au 1er décile (" + fr0(dBot.solMoy) + " GW solaire) contre " +
+    fr2(dTop.prixMed) + " €/MWh au 10e (" + fr0(dTop.solMoy) + " GW) · " + (dTop.neg * 100).toFixed(0) + " % d'heures négatives dans le dernier décile.";
+}
+
+/* ============ RENDU : MIX EnR ============ */
+function renderMix() {
+  const svg = $("cMix"), tip = $("tipMix");
+  const W = 980, left = 52, right = 16, top = 26, bot = 30, H = 280;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.dataset.left = left; svg.dataset.right = right;
+  const gran = state.gran === 15 ? 60 : state.gran; // le mix est tracer en horaire/jour
+  const agg = (pts) => {
+    const step = gran * 60, m = new Map();
+    for (const [t, v] of pts) { const k = Math.floor(t / step) * step; if (!m.has(k)) m.set(k, [0, 0]); const s = m.get(k); s[0] += v; s[1]++; }
+    return [...m.entries()].map(([t, s]) => [t, s[0] / s[1]]).sort((a, b) => a[0] - b[0]);
+  };
+  const sol = agg(windowPts(state.solar)), win = agg(windowPts(state.wind)), loa = agg(windowPts(state.load));
+  if (!sol.length || !loa.length) {
+    svg.innerHTML = el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", "font-size": 13, fill: "#9a6700" }, "Données EnR indisponibles — voir le diagnostic.");
+    $("mixNote").textContent = "Bloc enr_h de data/prix_da.json ou live energy-charts /public_power requis.";
+    return;
+  }
+  const n = loa.length;
+  const plotW = W - left - right, plotH = H - top - bot;
+  const x = i => left + (n === 1 ? plotW / 2 : i * plotW / (n - 1));
+  const solM = new Map(sol.map(p => [p[0], p[1]]));
+  const winM = new Map(win.map(p => [p[0], p[1]]));
+  let max = 0;
+  for (const p of loa) { const s = solM.get(p[0]) || 0, w = winM.get(p[0]) || 0; max = Math.max(max, p[1], s + w); }
+  if (max <= 0) max = 1;
+  const y = v => top + plotH - v / max * plotH;
+  let out = axes("", left, plotW, y, 0, max, niceTicks(0, max, 4), v => fr0(v));
+  out += xTimeLabels(out, loa, x, top + plotH, n);
+  // aires empilées
+  const solV = loa.map(p => solM.get(p[0]) || 0);
+  const winV = loa.map(p => winM.get(p[0]) || 0);
+  const loadV = loa.map(p => p[1]);
+  let d1 = "", d2 = "";
+  loa.forEach((p, i) => { d1 += (i ? "L" : "M") + x(i).toFixed(1) + " " + y(solV[i]).toFixed(1) + " "; });
+  for (let i = n - 1; i >= 0; i--) d1 += "L" + x(i).toFixed(1) + " " + y(0).toFixed(1) + " ";
+  out += el("path", { d: d1.trim() + " Z", fill: "rgba(224,168,0,.55)", stroke: "none" });
+  loa.forEach((p, i) => { d2 += (i ? "L" : "M") + x(i).toFixed(1) + " " + y(solV[i] + winV[i]).toFixed(1) + " "; });
+  for (let i = n - 1; i >= 0; i--) d2 += "L" + x(i).toFixed(1) + " " + y(solV[i]).toFixed(1) + " ";
+  if (d2) out += el("path", { d: d2.trim() + " Z", fill: "rgba(122,166,194,.55)", stroke: "none" });
+  out += linePath(loadV, x, y, INK, 1.4);
+  // légende
+  let lx = left + 4;
+  for (const [lab, col] of [["solaire", "rgba(224,168,0,.8)"], ["éolien", "rgba(122,166,194,.9)"], ["consommation", INK]]) {
+    out += el("rect", { x: lx.toFixed(1), y: (top - 16).toFixed(1), width: 10, height: 8, fill: col }) + el("text", { x: (lx + 14).toFixed(1), y: (top - 9).toFixed(1), "font-size": 11, fill: "#333" }, lab);
+    lx += 14 + lab.length * 6.6 + 20;
+  }
+  svg.innerHTML = out;
+  attachInteractions(svg, tip, loa, x, y,
+    p => { const s = solM.get(p[0]) || 0, w = winM.get(p[0]) || 0; return isoParis(p[0]) + "<br>solaire <b>" + fr0(s) + " GW</b> · éolien <b>" + fr0(w) + " GW</b><br>conso <b>" + fr0(p[1]) + " GW</b>"; },
+    (z0, z1) => { if (z0 == null) applyPreset(); else { state.range = { start: z0, end: z1 }; syncDateInputs(); } renderAll(); });
+  $("mixNote").textContent = n + " pts (" + (gran === 60 ? "horaire" : "journalier") + ") · conso max " + fr0(Math.max(...loadV)) + " GW · EnR max " + fr0(Math.max(...loa.map(p => (solM.get(p[0]) || 0) + (winM.get(p[0]) || 0)))) + " GW.";
+}
+
+/* ============ RENDU : COÛTS ============ */
+function renderCouts() {
+  const svg = $("cCouts"), tip = $("tipCouts");
+  const W = 980, left = 52, right = 16, top = 26, bot = 30, H = 280;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.dataset.left = left; svg.dataset.right = right;
+  const c = state.couts;
+  if (!c || !c.series || !c.series.length) { svg.innerHTML = el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", "font-size": 13, fill: "#9a6700" }, "data/couts_congestion.json absent."); return; }
+  const b = dataBounds();
+  const s = state.range.start != null ? state.range.start : b.mn;
+  const e = state.range.end != null ? state.range.end : b.mx;
+  const y0 = +dayHour(s).day.slice(0, 4), y1 = +dayHour(e).day.slice(0, 4);
+  const years = [];
+  for (let y = y0; y <= y1; y++) years.push(String(y));
+  const ents = c.series;
+  const plotW = W - left - right, plotH = H - top - bot;
+  let max = 0;
+  for (const se of ents) for (const y of years) { const v = se.annees[y] && se.annees[y].cout_md; if (v != null) max = Math.max(max, v); }
+  if (!max) { svg.innerHTML = el("text", { x: W / 2, y: H / 2, "text-anchor": "middle", "font-size": 13, fill: "#9a6700" }, "Pas de coûts sur la période."); return; }
+  max *= 1.15;
+  const y = v => top + plotH - v / max * plotH;
+  let out = axes("", left, plotW, y, 0, max, niceTicks(0, max, 4), v => fr1(v));
+  const bw = plotW / years.length;
+  const cols = [INK, ACCENT, "#7a3e9d"];
+  years.forEach((yr, i) => {
+    const x0 = left + i * bw;
+    let any = false;
+    ents.forEach((se, j) => {
+      const v = se.annees[yr] && se.annees[yr].cout_md;
+      if (v == null) return;
+      any = true;
+      const wBar = Math.min(46, (bw - 16) / ents.length);
+      out += el("rect", { x: (x0 + bw / 2 - (ents.length * wBar) / 2 + j * wBar + 1).toFixed(1), y: y(v).toFixed(1), width: (wBar - 2).toFixed(1), height: (top + plotH - y(v)).toFixed(1), fill: cols[j % 3], "data-yr": yr, "data-ent": se.entite, "data-v": v, "data-vol": se.annees[yr].volume_twh || "", "data-src": (se.annees[yr].source || "").replace(/"/g, "") });
+      out += el("text", { x: (x0 + bw / 2 - (ents.length * wBar) / 2 + j * wBar + wBar / 2).toFixed(1), y: (y(v) - 4).toFixed(1), "text-anchor": "middle", "font-size": 9.5, fill: "#333" }, fr2(v));
+    });
+    if (!any) out += el("text", { x: (x0 + bw / 2).toFixed(1), y: top + plotH - 6, "text-anchor": "middle", "font-size": 10, fill: "#999" }, "n.d.");
+    out += el("text", { x: (x0 + bw / 2).toFixed(1), y: top + plotH + 16, "text-anchor": "middle", "font-size": 10.5, fill: "#666" }, yr);
+  });
+  out += el("line", { x1: left, y1: top + plotH, x2: left + plotW, y2: top + plotH, stroke: INK, "stroke-width": 1 });
+  let lx = left + 4;
+  ents.forEach((se, j) => {
+    out += el("rect", { x: lx.toFixed(1), y: (top - 16).toFixed(1), width: 10, height: 8, fill: cols[j % 3] }) + el("text", { x: (lx + 14).toFixed(1), y: (top - 9).toFixed(1), "font-size": 11, fill: "#333" }, se.label);
+    lx += 14 + se.label.length * 6.2 + 20;
+  });
+  svg.innerHTML = out;
+  svg.onmousemove = evt => {
+    const r = svg.getBoundingClientRect();
+    const t = evt.target;
+    if (!t.dataset || !t.dataset.yr) { tip.style.display = "none"; return; }
+    tip.style.display = "block";
+    tip.innerHTML = t.dataset.ent + " " + t.dataset.yr + " : <b>" + fr2(+t.dataset.v) + " Md€</b>" + (t.dataset.vol ? " · " + t.dataset.vol + " TWh" : "") + (t.dataset.src ? "<br><span style='color:#666;font-size:11px'>" + t.dataset.src + "</span>" : "");
+    tip.style.left = (evt.clientX + 14 + window.scrollX) + "px";
+    tip.style.top = (evt.clientY + 10 + window.scrollY) + "px";
+  };
+  svg.onmouseleave = () => { tip.style.display = "none"; };
+  $("coutsNote").textContent = "Années " + y0 + "–" + y1 + " · sources : " + ents.map(se => se.entite).join(" / ") + " (voir infobulle des barres et le pied de page).";
+}
+/* ============ KPIs + INSIGHTS + TABLEAU ============ */
+function renderKpis(pts) {
+  const neg = pts.filter(p => p[1] < 0);
+  const min = pts.length ? Math.min(...pts.map(p => p[1])) : null;
+  const moy = pts.length ? pts.reduce((a, p) => a + p[1], 0) / pts.length : null;
+  let coutTxt = "n.d.";
+  if (state.couts) {
+    const yr = String(new Date().getFullYear());
+    const fr = state.couts.series.find(s => s.entite === "France");
+    if (fr && fr.annees[yr]) coutTxt = fr.annees[yr].cout_md.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " Md€";
+  }
+  const k = $("kpis");
+  k.innerHTML =
+    '<div class="kpi"><div class="v neg">' + (pts.length ? fr0(neg.length) + ' <small>(' + (pts.length ? (100 * neg.length / pts.length).toFixed(1) : 0) + ' %)</small>' : '—') + '</div><div class="l">heures prix DA &lt; 0</div></div>' +
+    '<div class="kpi"><div class="v' + (min != null && min < 0 ? ' neg' : '') + '">' + (min != null ? fr1(min) : '—') + ' <small>€/MWh</small></div><div class="l">prix min</div></div>' +
+    '<div class="kpi"><div class="v">' + (moy != null ? fr1(moy) : '—') + ' <small>€/MWh</small></div><div class="l">prix moyen FR</div></div>' +
+    '<div class="kpi"><div class="v">' + coutTxt + '</div><div class="l">coût congestion FR ' + new Date().getFullYear() + '</div></div>' +
+    '<div class="kpi"><div class="v">' + (pts.length ? fr0(pts.length) : '—') + '</div><div class="l">points affichés</div></div>';
+}
+function renderInsights(pts) {
+  const ul = $("insights");
+  const items = [];
+  if (!pts.length) { ul.innerHTML = "<li>Aucune donnée sur la période — voir le diagnostic des sources.</li>"; return; }
+  const neg = pts.filter(p => p[1] < 0);
+  const moy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  const minP = pts.reduce((a, p) => p[1] < a[1] ? p : a, pts[0]);
+  items.push("Sur la période affichée, <b>" + fr0(neg.length) + " créneaux à prix négatif</b> (" + (100 * neg.length / pts.length).toFixed(1) + " % du temps), prix moyen " + fr1(moy) + " €/MWh, minimum " + fr2(minP[1]) + " €/MWh le " + dayHour(minP[0]).day + " à " + dayHour(minP[0]).hour + "h" + String(dayHour(minP[0]).minute).padStart(2, "0") + ".");
+  // heure médiane des négatifs, année courante vs précédente
+  const negH = {};
+  for (const p of neg) { const dh = dayHour(p[0]); const yr = dh.day.slice(0, 4); (negH[yr] = negH[yr] || []).push(dh.hour + dh.minute / 60); }
+  const yrs = Object.keys(negH).sort();
+  if (yrs.length) {
+    const cur = yrs[yrs.length - 1];
+    const mh = median(negH[cur]);
+    let s = "Heure médiane des prix négatifs en " + cur + " : <b>" + mh.toFixed(1) + "h</b>";
+    if (yrs.length > 1) { const prev = yrs[yrs.length - 2]; s += " (contre " + median(negH[prev]).toFixed(1) + "h en " + prev + ")"; }
+    s += " : le creux se déplace vers le milieu de journée, tiré par le solaire.";
+    items.push(s);
+  }
+  // solaire : dernier décile vs premier
+  const sol = windowPts(state.solar);
+  if (sol.length && pts.length) {
+    const solMap = new Map(aggregate(sol, 60).map(p => [Math.floor(p[0] / 3600) * 3600, p[1]]));
+    const pairs = [];
+    for (const p of aggregate(pts, 60)) { const k = Math.floor(p[0] / 3600) * 3600; if (solMap.has(k)) pairs.push([solMap.get(k), p[1]]); }
+    if (pairs.length > 100) {
+      pairs.sort((a, b) => a[0] - b[0]);
+      const q = pairs.length / 10;
+      const top = pairs.slice(-Math.floor(q)), bot = pairs.slice(0, Math.floor(q));
+      const mt = median(top.map(p => p[1])), mb = median(bot.map(p => p[1]));
+      const gw = top.reduce((a, p) => a + p[0], 0) / top.length;
+      items.push("Au-delà d'environ <b>" + fr0(gw) + " GW de solaire</b> (dernier décile), le prix médian tombe à <b>" + fr2(mt) + " €/MWh</b>, contre " + fr2(mb) + " €/MWh au premier décile : la congestion se joue désormais aux heures de fort ensoleillement.");
+    }
+  }
+  // coûts
+  if (state.couts) {
+    const c = state.couts;
+    const get = (ent, yr) => { const s = c.series.find(x => x.entite === ent); return s && s.annees[yr] ? s.annees[yr].cout_md : null; };
+    const lastY = "2025";
+    const de = get("Allemagne", lastY), ue = get("UE", lastY), fr = get("France", lastY);
+    const bits = [];
+    if (fr != null) bits.push("France : " + fr.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " Md€ d'actions correctives");
+    if (de != null) bits.push("Allemagne : " + de.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " Md€ de Netzengpassmanagement");
+    if (ue != null) bits.push("UE : " + ue.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " Md€ de redispatch + countertrading");
+    if (bits.length) items.push("Coûts " + lastY + " : " + bits.join(" ; ") + ".");
+    const ue23 = get("UE", "2023"), ue25 = get("UE", "2025");
+    if (ue23 != null && ue25 != null) items.push("Tendance UE : les coûts de congestion passent de " + ue23 + " Md€ (2023) à " + ue25 + " Md€ (2025), tirés par l Ausbau EnR et des réseaux insuffisants.");
+    if (c.stats_fr) {
+      const h = Object.keys(c.stats_fr).sort().map(y => y + " : " + c.stats_fr[y].heures_neg + " h négatives").join(" → ");
+      items.push("Heures à prix négatif publiées (RTE/CRE) : " + h + ".");
+    }
+  }
+  ul.innerHTML = items.map(i => "<li>" + i + "</li>").join("");
+}
+function renderTable(pts) {
+  const tb = $("tbl").querySelector("tbody");
+  tb.innerHTML = "";
+  const months = new Map();
+  for (const p of aggregate(pts, 60)) {
+    const m = dayHour(p[0]).day.slice(0, 7);
+    if (!months.has(m)) months.set(m, { sum: 0, n: 0, min: Infinity, max: -Infinity, neg: 0 });
+    const s = months.get(m);
+    s.sum += p[1]; s.n++;
+    if (p[1] < s.min) s.min = p[1];
+    if (p[1] > s.max) s.max = p[1];
+    if (p[1] < 0) s.neg++;
+  }
+  const rows = [...months.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1).reverse();
+  const shown = rows.slice(0, 500);
+  for (const [m, s] of shown) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + m + "</td><td>" + fr2(s.sum / s.n) + "</td><td" + (s.min < 0 ? ' style="color:#b42318"' : "") + ">" + fr2(s.min) + "</td><td>" + fr2(s.max) + "</td><td>" + s.neg + "</td><td>" + (100 * s.neg / s.n).toFixed(1) + " %</td>";
+    tb.appendChild(tr);
+  }
+  if (rows.length > shown.length) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = '<td colspan="6" style="color:#666;font-size:12px">… ' + (rows.length - shown.length) + ' mois antérieurs non affichés (bouton CSV pour tout exporter)</td>';
+    tb.appendChild(tr);
+  }
+}
+
+function renderAll() {
+  const pts = aggregate(windowPts(state.fr), state.gran);
+  renderKpis(pts);
+  renderInsights(pts);
+  renderPrice();
+  renderHeat();
+  renderProf();
+  renderSol();
+  renderMix();
+  renderCouts();
+  renderTable(windowPts(state.fr));
+}
+
+/* ============ CHARGEMENT : JSON same-origin d'abord, rendu immédiat ============ */
+function majBadges() {
+  const b = dataBounds();
+  $("bFR").textContent = "FR : " + state.fr.length + " pts";
+  $("bFR").className = "badge " + (state.fr.length ? "ok" : "warn");
+  $("bDE").textContent = state.de.length ? "DE : " + state.de.length + " pts" : "DE : n/a";
+  $("bDE").className = "badge " + (state.de.length ? "ok" : "warn");
+  const enr = state.solar.length + state.wind.length + state.load.length;
+  $("bENR").textContent = enr ? "EnR : " + state.solar.length + " pts" : "EnR : n/a";
+  $("bENR").className = "badge " + (enr ? "ok" : "warn");
+  $("fresh").textContent = (state.generatedAt ? "prix_da.json généré le " + new Date(state.generatedAt).toLocaleString("fr-FR") + " · " : "") +
+    "données jusqu'au " + dayHour(b.mx).day + " · fenêtre : " + dayHour(state.range.start != null ? state.range.start : b.mn).day + " → " + dayHour(state.range.end != null ? state.range.end : b.mx).day;
+}
+async function loadLocal() {
+  try {
+    const res = await fetchWithTimeout(CONFIG.prixJson, 30000);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const j = await res.json();
+    state.generatedAt = j.generated_at || null;
+    // fusion : horaire (historique) + 15 min (fenêtre récente) qui écrase
+    const merge = (h, q) => {
+      const m = new Map((h || []).map(p => [p[0], p[1]]));
+      for (const p of (q || [])) m.set(p[0], p[1]);
+      return [...m.entries()].map(([t, v]) => [t, v]).sort((a, b) => a[0] - b[0]);
+    };
+    state.fr = merge(j.fr_h, j.fr_15);
+    state.de = merge(j.de_h, j.de_15);
+    const enr = j.enr_h || [];
+    state.solar = enr.map(p => [p[0], p[1]]);
+    state.wind = enr.map(p => [p[0], p[2]]);
+    state.load = enr.map(p => [p[0], p[3]]);
+    diagPush("data/prix_da.json : OK, FR " + state.fr.length + " pts, DE " + state.de.length + " pts, EnR " + enr.length + " pts" + (j.backfill_to ? " · backfill_to=" + j.backfill_to : ""));
+  } catch (e) {
+    state.fr = []; state.de = []; state.solar = []; state.wind = []; state.load = [];
+    diagPush("data/prix_da.json : KO (" + errText(e) + ") — la page doit être servie en http(s), pas en file:// ; le live energy-charts prend le relais.");
+  }
+  try {
+    const res = await fetchWithTimeout(CONFIG.coutsJson, 10000);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    state.couts = await res.json();
+    diagPush("data/couts_congestion.json : OK");
+  } catch (e) {
+    state.couts = null;
+    diagPush("data/couts_congestion.json : KO (" + errText(e) + ")");
+  }
+  try {
+    const res = await fetchWithTimeout(CONFIG.statusJson, 8000);
+    if (res.ok) {
+      const st = await res.json();
+      for (const k of Object.keys(st)) {
+        if (k === "at") continue;
+        const p = st[k];
+        if (p && typeof p === "object") diagPush("source_status " + k + " : " + (p.ok ? "OK" : "KO") + (p.error ? " — " + p.error : "") + (p.points != null ? " · " + p.points + " pts" : ""));
+      }
+    }
+  } catch (e) { diagPush("data/source_status.json : KO (" + errText(e) + ")"); }
+}
+
+/* ============ LIVE energy-charts (arrière-plan, cache localStorage 1 h) ============ */
+function lsGet(k) { try { const v = localStorage.getItem(k); if (!v) return null; const o = JSON.parse(v); return (Date.now() - o.at < 3600000) ? o.data : null; } catch (e) { return null; } }
+function lsSet(k, data) { try { localStorage.setItem(k, JSON.stringify({ at: Date.now(), data })); } catch (e) {} }
+async function liveChunk(kind, url) {
+  const key = "ec_" + kind + "_" + url.slice(-60);
+  const cached = lsGet(key);
+  if (cached) return cached;
+  const res = await fetchWithTimeout(url, 25000);
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const j = await res.json();
+  lsSet(key, j);
+  return j;
+}
+async function fetchLive() {
+  const b = dataBounds();
+  const s = Math.max(state.range.start != null ? state.range.start : b.mn, b.mn);
+  const e = state.range.end != null ? state.range.end : b.mx;
+  const d0 = new Date(s * 1000).toISOString().slice(0, 10), d1 = new Date((e + 86400) * 1000).toISOString().slice(0, 10);
+  const diag = [];
+  // prix FR + DE, par tranches de 120 jours (limite de débit energy-charts ~2 req/min, cache 1 h)
+  const chunks = [];
+  for (let t = s; t < e + 86400; t += 120 * 86400) chunks.push([t, Math.min(t + 120 * 86400, e + 86400)]);
+  if (chunks.length > 6) { // fenêtre trop grande : un seul chunk central de 1 an autour de la fin
+    chunks.length = 0; chunks.push([Math.max(s, e - 365 * 86400), e + 86400]);
+  }
+  const frAll = [], deAll = [];
+  for (const [c0, c1] of chunks) {
+    const s0 = new Date(c0 * 1000).toISOString().slice(0, 10), s1 = new Date(c1 * 1000).toISOString().slice(0, 10);
+    try {
+      const j = await liveChunk("priceFR" + s0, CONFIG.ecPrice.replace("{bzn}", "FR").replace("{s}", s0).replace("{e}", s1));
+      for (let i = 0; i < j.unix_seconds.length; i++) if (j.price[i] != null) frAll.push([j.unix_seconds[i], j.price[i]]);
+      diag.push("live /price FR " + s0 + "→" + s1 + " : " + j.unix_seconds.length + " pts");
+    } catch (err) { diag.push("live /price FR " + s0 + " : KO (" + errText(err) + ")"); }
+    try {
+      const j = await liveChunk("priceDE" + s0, CONFIG.ecPrice.replace("{bzn}", "DE-LU").replace("{s}", s0).replace("{e}", s1));
+      for (let i = 0; i < j.unix_seconds.length; i++) if (j.price[i] != null) deAll.push([j.unix_seconds[i], j.price[i]]);
+      diag.push("live /price DE " + s0 + " : " + j.unix_seconds.length + " pts");
+    } catch (err) { diag.push("live /price DE " + s0 + " : KO (" + errText(err) + ")"); }
+  }
+  if (frAll.length) {
+    const m = new Map(state.fr.map(p => [p[0], p[1]]));
+    for (const p of frAll) m.set(p[0], p[1]);
+    state.fr = [...m.entries()].map(([t, v]) => [t, v]).sort((a, b) => a[0] - b[0]);
+  }
+  if (deAll.length) {
+    const m = new Map(state.de.map(p => [p[0], p[1]]));
+    for (const p of deAll) m.set(p[0], p[1]);
+    state.de = [...m.entries()].map(([t, v]) => [t, v]).sort((a, b) => a[0] - b[0]);
+  }
+  // production EnR (horaire) : public_power par tranches de 180 j
+  const enrChunks = [];
+  for (let t = s; t < e + 86400; t += 180 * 86400) enrChunks.push([t, Math.min(t + 180 * 86400, e + 86400)]);
+  if (enrChunks.length > 4) { enrChunks.length = 0; enrChunks.push([Math.max(s, e - 365 * 86400), e + 86400]); }
+  const enrMap = new Map();
+  for (const [c0, c1] of enrChunks) {
+    const s0 = new Date(c0 * 1000).toISOString().slice(0, 10), s1 = new Date(c1 * 1000).toISOString().slice(0, 10);
+    try {
+      const j = await liveChunk("power" + s0, CONFIG.ecPower.replace("{s}", s0).replace("{e}", s1));
+      const idx = {};
+      (j.production_types || []).forEach((pt, i) => { idx[pt.name] = i; });
+      const iSol = idx["Solar"], iWind = idx["Wind onshore"] != null ? idx["Wind onshore"] : idx["Wind"], iLoad = j.load ? -1 : null;
+      for (let i = 0; i < j.unix_seconds.length; i++) {
+        const t = j.unix_seconds[i];
+        const sol = iSol != null && j.production_types[iSol].data[i] != null ? j.production_types[iSol].data[i] / 1000 : 0;
+        const wind = iWind != null && j.production_types[iWind].data[i] != null ? j.production_types[iWind].data[i] / 1000 : 0;
+        const load = j.load && j.load[i] != null ? j.load[i] / 1000 : null;
+        if (load != null) enrMap.set(t, [t, sol, wind, load]);
+      }
+      diag.push("live /public_power " + s0 + " : " + j.unix_seconds.length + " pts");
+    } catch (err) { diag.push("live /public_power " + s0 + " : KO (" + errText(err) + ")"); }
+  }
+  if (enrMap.size) {
+    const all = [...enrMap.values()].sort((a, b) => a[0] - b[0]);
+    state.solar = all.map(p => [p[0], p[1]]);
+    state.wind = all.map(p => [p[0], p[2]]);
+    state.load = all.map(p => [p[0], p[3]]);
+  }
+  for (const d of diag) diagPush(d);
+  $("warn").textContent = state.fr.length ? "" : "AUCUNE DONNÉE PRIX. Servir la page en http(s) (GitHub Pages), pas en file:// ; sinon vérifier la console / le diagnostic.";
+}
+
+/* ============ INIT ============ */
+$("apply").onclick = () => {
+  const v = $("range").value;
+  if (/^\d{4}$/.test(v) || v === "0") { applyPreset(); }
+  const d0 = $("d0").value, d1 = $("d1").value;
+  if (d0 && d1) {
+    state.range = { start: Date.parse(d0 + "T00:00:00Z") / 1000, end: Date.parse(d1 + "T23:59:59Z") / 1000 };
+  }
+  renderAll();
+};
+$("range").onchange = () => { applyPreset(); renderAll(); };
+$("gran").onchange = () => { state.gran = +$("gran").value; renderAll(); };
+$("refresh").onclick = async () => { await loadLocal(); await fetchLive(); majBadges(); renderAll(); };
+$("csvBtn").onclick = () => {
+  const pts = windowPts(state.fr);
+  let csv = "datetime_paris,prix_da_fr_eur_mwh,prix_da_de_lu_eur_mwh\n";
+  const deMap = new Map(state.de.map(p => [p[0], p[1]]));
+  for (const [t, p] of pts) {
+    const de = deMap.get(t);
+    csv += [isoParis(t), p.toFixed(4), de != null ? de.toFixed(4) : ""].join(",") + "\n";
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = "prix_da_congestion_" + new Date().toISOString().slice(0, 10) + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+(async function init() {
+  await loadLocal();
+  applyPreset();
+  majBadges();
+  renderAll();
+  fetchLive().then(() => { majBadges(); renderAll(); }); // arrière-plan, ne bloque pas l'affichage
+})();
+</script>
 </body>
 </html>
