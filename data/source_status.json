@@ -1,4 +1,1 @@
-{
-  "at": null,
-  "note": "Écrit par scripts/fetch_prix.py à chaque run du workflow."
-}
+{"price_FR": {"ok": true, "points": 38400, "mode": "recent 15min"}, "price_DE-LU": {"ok": true, "points": 38496, "mode": "recent 15min"}, "backfill_FR": {"ok": true, "points": 11691, "chunk": "2024-11-08 -> 2025-11-09"}, "backfill_DE-LU": {"ok": true, "points": 11691, "chunk": "2024-11-08 -> 2025-11-09"}, "power_recent": {"ok": false, "error": "HTTP 400 sur https://api.energy-charts.info/public_power?country=FR&start=2026-10-16&end=2026-12-15"}, "power_backfill": {"ok": false, "error": "HTTP 400 sur https://api.energy-charts.info/public_power?country=FR&start=2024-11-08&end=2025-11-09"}, "at": "2026-12-14T19:41:42.533498+01:00"}
