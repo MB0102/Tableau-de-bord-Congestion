@@ -1,0 +1,4 @@
+annee,heures_prix_negatifs_h,puissance_enr_ecretee_moy_gw,volume_modulation_enr_twh,ordres_sauvegarde_rte_gwh,couts_actions_correctives_meur,recettes_congestion_frontieres_ue_meur,principales_sources
+2023,147,3.7,,,,RTE (prix negatifs) ; Bilan previsionnel RTE 2025 (GW ecretes)
+2024,352,4.3,1.5,8,,CRE Eclairage n2 (prix negatifs) ; Bilan electrique RTE 2025 (modulation) ; Bilan surete RTE 2024
+2025,513,5.2,3.0,100,1590.5,2050.3,CRE Eclairage n2 & rapport 2026-03 ; Bilan electrique RTE 2025 ; Bilan surete RTE 2025
