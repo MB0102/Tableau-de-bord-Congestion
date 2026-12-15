@@ -1,26 +1,28 @@
-# Tableau de bord Congestion — France
+# Tableau de bord — Coût du redispatching de RTE
 
-Page statique (zéro CDN, JS vanilla, SVG interactifs) focalisée sur la **gestion de la congestion du réseau électrique français** : prix day-ahead et heures à prix négatifs, lien avec la production solaire, production EnR et consommation, et coûts / recettes de congestion publiés par la CRE et RTE.
+Page statique (zéro CDN) qui chiffre ce que coûte à **RTE** le **redispatching** (modification du plan de production pour gérer les congestions du réseau de transport d'électricité en France) et montre le signal qui l'alimente : le prix de gros négatif les heures de forte production solaire.
 
-**En ligne :** https://mb0102.github.io/Tableau-de-bord-Congestion/
+Déployée sur GitHub Pages : **https://mb0102.github.io/Tableau-de-bord-Congestion/**
 
-## Contenu de la page
+## Contenu
 
-- Sélecteur de période (30 j, 90 j, 1 an, années 2023 à 2026, tout, dates libres), granularité 15 min / horaire / jour, export CSV. Zoom au clic-glissé sur les courbes, double-clic pour revenir, infobulles au survol, légendes cliquables.
-- Prix day-ahead France (zone rouge sous zéro), heatmap jour × heure, profil horaire moyen par année, prix médian par décile de production solaire, mix solaire + éolien + consommation.
-- Indicateurs publiés : heures à prix négatifs par année, volume de modulation/écrêtement des EnR, recettes et coûts de congestion (art. 19 du règlement (UE) 2019/943, frontières UE), détail 2025 (postes de coûts, recettes par frontière).
-- Section « À retenir » recalculée à chaque changement de période, KPIs, tableau mensuel, diagnostic des sources.
+- **KPIs** : coût total du redispatch RTE 2024 (~150 M€, ~2 TWh, SDDR 2025), poste « mesures de fermeté dont redispatching et countertrading » de la CRE (65,9 M€ en 2023, 36,8 M€ en 2024, 99,6 M€ en 2025), projections SDDR 2035 (300-500 M€/an en stratégie de référence, ~3 Md€/an sans renforcement du réseau), heures à prix négatif sur la période affichée.
+- **Graphique principal** : coût du redispatching en M€ (2023-2025 + projections 2035 hachurées) et volume en TWh (axe droit).
+- **Signal prix** (données live [energy-charts](https://api.energy-charts.info), CC BY 4.0) : prix day-ahead France avec zoom au clic-glissé, heatmap jour × heure, profil horaire par année, prix par décile de production solaire, production EnR vs consommation.
+- **Contexte publié** : heures de prix négatifs par an (147 → 361 → 513 h, record 568 h au 08/10/2026) et modulation/écrêtement des EnR (0,5 → 1,5 → ~3 TWh).
+- Tableau mensuel des prix, export CSV, diagnostic des sources.
 
-## Données
+## Sources
 
-- `data/prix_da.json` : prix DA FR (15 min récent + horaire historique backfillé vers 2023) et production EnR / consommation FR, collectés automatiquement par `scripts/fetch_prix.py` via l'API [energy-charts.info](https://api.energy-charts.info) (données SMARD / Bundesnetzagentur, licence CC BY 4.0) dans le workflow `.github/workflows/update-data.yml` (cron + commit auto). La page recharge aussi les données en direct côté client, avec cache `localStorage` d'1 h.
-- `data/congestion_fr.json` et `data/congestion-france.csv` : chiffres publiés (CRE, RTE), édités à la main. Voir le champ `sources` du JSON pour les liens exacts.
-- Détail redispatch / countertrading ouvrage par ouvrage : [ENTSO-E Transparency Platform](https://transparency.entsoe.eu), zone `10YFR-RTE------C` (CC BY 4.0), [data.rte-france.com](https://data.rte-france.com/catalog) et le [dataset « Congestion » sur data.gouv.fr](https://www.data.gouv.fr/datasets/congestion/).
+- RTE, **SDDR 2025** : [fiche 12 (exploitation du système électrique)](https://assets.rte-france.com/prod/public/2025-03/2025-03-21-sddr-fiche-12-exploitation-du-systeme-electrique.pdf) (coût/volume redispatch 2024, projections 2035) et [fiche 10 (renforcement de la structure)](https://assets.rte-france.com/prod/public/2025-03/2025-03-07-sddr-fiche-10-renforcement-de-la-structure.pdf) (~3 Md€/an sans renforcement, répercussion dans le TURPE).
+- CRE, rapports annuels art. 19§5 règlement (UE) 2019/943 : [28/03/2024](https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2024/240328_Rapport_Utilisation_recettes_congestion_2023.pdf), [n°2025-01](https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2025/250327_Rapport_Utilisation_recettes_congestion_2024.pdf), [n°2026-03](https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/260407_Rapport_Utilisation_recettes_congestion_2025.pdf) ; [Éclairage n°2 — prix négatifs](https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Eclairage_2_Prix-negatifs.pdf).
+- RTE, [bilan électrique 2025](https://assets.rte-france.com/prod/public/2026-03/Bilan-electrique-2025-rapport-complet_0.pdf) (modulation/écrêtement EnR, heures négatives).
+- Redispatch détaillé (clé API gratuite) : [data.gouv.fr — API RTE « Congestion »](https://www.data.gouv.fr/datasets/congestion/) ([doc API](https://data.rte-france.com/documents/20182/224298/EN_GU_API_Congestion_v01.02.pdf)) et [ENTSO-E Transparency](https://transparency.entsoe.eu) zone `10YFR-RTE------C` (14.1.10 redispatch, 13.1.B countertrading, CC BY 4.0).
+- Prix day-ahead et production : [api.energy-charts.info](https://api.energy-charts.info) (données SMARD/entsoe, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 
-## Développement local
+## Fonctionnement technique
 
-Servir le dépôt en HTTP (ex. `python3 -m http.server`) puis ouvrir `index.html`. Ne pas ouvrir la page en `file://` : les `fetch` same-origin échouent (voir la section « Diagnostic des sources » de la page).
-
-## Licence des données
-
-Prix et production : SMARD / Bundesnetzagentur via energy-charts.info, CC BY 4.0. Coûts et recettes de congestion : rapports publics de la CRE (art. 19§5 du règlement (UE) 2019/943). Heures à prix négatifs et modulation EnR : CRE et RTE (bilans et baromètres publics).
+- `index.html` : page unique, aucun framework, SVG rendus en JS vanilla (infobulles, zoom clic-glissé, double-clic reset).
+- `data/redispatch_fr.json` : chiffres publiés (RTE SDDR 2025, rapports CRE) avec leurs sources.
+- `data/prix_da.json` : prix DA FR 15 min (fenêtre ~400 j) + horaire backfillé, rempli automatiquement chaque nuit par `.github/workflows/update-data.yml` (`scripts/fetch_prix.py`) ; la page tente aussi un fetch live energy-charts côté navigateur (cache localStorage 1 h).
+- `.github/workflows/pages.yml` : déploiement GitHub Pages automatique à chaque push sur `main`.

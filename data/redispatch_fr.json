@@ -1,0 +1,41 @@
+{
+  "generated_at": "2026-12-15T09:30:00+01:00",
+  "note": "Coût et volume du redispatching réalisé par RTE (modification du plan de production pour gérer les congestions du réseau de transport et garantir la fermeté des interconnexions). Deux périmètres : (1) total du redispatch RTE, chiffré par RTE dans le SDDR 2025 ; (2) poste « mesures de fermeté dont redispatching et countertrading » des rapports CRE art. 19§5 règlement (UE) 2019/943 (frontières UE). Les coûts de redispatching sont répercutés dans le TURPE (SDDR 2025, fiche 10).",
+  "cout_total_rte": {
+    "2024": { "me": 150, "twh": 2, "source": "RTE, SDDR 2025, fiches 10 et 12 : environ 150 M€ et près de 2 TWh en 2024, majoritairement liés aux échanges européens plutôt qu'aux congestions internes" }
+  },
+  "fermete_art19": {
+    "2023": { "me": 65.9, "source": "CRE, rapport du 28/03/2024 (poste « redispatching et countertrading » des mesures de fermeté)" },
+    "2024": { "me": 36.8, "source": "CRE, rapport n°2025-01 du 27/03/2025" },
+    "2025": { "me": 99.6, "source": "CRE, rapport n°2026-03 du 07/04/2026" }
+  },
+  "projections_2035": [
+    { "scenario": "Stratégie de référence (renforcement du réseau + redispatch maîtrisé)", "me": 500, "twh_moy": 6, "twh_txt": "4-8 TWh/an", "source": "RTE, SDDR 2025, fiche 12 : 300 à 500 M€/an en 2035 selon les scénarios (PPE 3)" },
+    { "scenario": "Sans renforcement du réseau HTB", "me": 3000, "twh_moy": 37.5, "twh_txt": "35-40 TWh/an dont >20 TWh en HTB", "source": "RTE, SDDR 2025, fiche 10 : environ 3 Md€/an d'ici 2035" }
+  ],
+  "contexte_allemagne": { "me_txt": "1,4 à 4,3 Md€/an", "twh_txt": "24-32 TWh/an entre 2020 et 2023", "source": "RTE, SDDR 2025, fiche 12 (à titre de comparaison)" },
+  "heures_prix_negatifs": {
+    "2023": { "h": 147, "source": "CRE Éclairage n°1 (2024) / RTE" },
+    "2024": { "h": 361, "source": "CRE Éclairage n°2 (2026) ; RTE bilan électrique 2024 : 352 h" },
+    "2025": { "h": 513, "source": "CRE Éclairage n°2 / RTE bilan électrique 2025" },
+    "2026": { "h_s1": 411, "h_au_08oct": 568, "source": "RTE (S1 2026) ; CRE Éclairage n°2 : 568 h au 08/10/2026, record annuel déjà dépassé" }
+  },
+  "modulation_enr": {
+    "2023": { "twh": 0.5, "gw_moy_ecretes": 3.7, "source": "Baromètre RTE / Bilan prévisionnel 2025" },
+    "2024": { "twh": 1.5, "gw_moy_ecretes": 4.3, "source": "RTE bilan électrique 2025" },
+    "2025": { "twh": 3.0, "gw_moy_ecretes": 5.2, "gw_detail": "1,6 TWh solaire + 1,3 TWh éolien terrestre", "source": "RTE bilan électrique 2025 (synthèse)" }
+  },
+  "sources": [
+    "https://assets.rte-france.com/prod/public/2025-03/2025-03-07-sddr-fiche-10-renforcement-de-la-structure.pdf",
+    "https://assets.rte-france.com/prod/public/2025-03/2025-03-21-sddr-fiche-12-exploitation-du-systeme-electrique.pdf",
+    "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2024/240328_Rapport_Utilisation_recettes_congestion_2023.pdf",
+    "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2025/250327_Rapport_Utilisation_recettes_congestion_2024.pdf",
+    "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/260407_Rapport_Utilisation_recettes_congestion_2025.pdf",
+    "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Eclairage_2_Prix-negatifs.pdf",
+    "https://assets.rte-france.com/prod/public/2026-03/Bilan-electrique-2025-rapport-complet_0.pdf",
+    "https://www.data.gouv.fr/datasets/congestion/",
+    "https://data.rte-france.com/documents/20182/224298/EN_GU_API_Congestion_v01.02.pdf",
+    "https://transparency.entsoe.eu (zone 10YFR-RTE------C, redispatch 14.1.10, countertrading 13.1.B, CC BY 4.0)",
+    "https://api.energy-charts.info (prix DA FR, public_power FR ; données SMARD, CC BY 4.0)"
+  ]
+}

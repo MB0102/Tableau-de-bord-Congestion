@@ -1,5 +1,5 @@
-annee,heures_prix_negatifs_h,puissance_enr_ecretee_moy_gw,volume_modulation_enr_twh,couts_congestion_art19_meur,recettes_congestion_frontieres_ue_meur,excedent_meur,principales_sources
-2023,147,3.7,0.5,1173.2,1939.6,766.4,"CRE rapport du 28/03/2024 ; CRE Eclairage n1 ; barometre RTE / Bilan previsionnel 2025"
-2024,361,4.3,1.5,1376.6,1585.5,208.9,"CRE rapport n2025-01 du 27/03/2025 ; CRE Eclairage n2 (RTE: 352 h) ; RTE bilan electrique 2025"
-2025,513,5.2,3.0,1590.5,2050.3,459.7,"CRE rapport n2026-03 du 07/04/2026 ; CRE Eclairage n2 ; RTE bilan electrique 2025"
+annee,heures_prix_negatifs_h,volume_modulation_enr_twh,puissance_enr_ecretee_moy_gw,cout_redispatch_total_rte_meur,dont_fermete_art19_meur,volume_redispatch_twh,principales_sources
+2023,147,0.5,3.7,,65.9,,,"CRE rapport 28/03/2024 ; CRE Eclairage n1 ; barometre RTE"
+2024,361,1.5,4.3,150,36.8,2,"RTE SDDR 2025 fiches 10 et 12 ; CRE rapport n2025-01 ; RTE bilan electrique 2025"
+2025,513,3.0,5.2,,99.6,,"CRE rapport n2026-03 ; CRE Eclairage n2 ; RTE bilan electrique 2025"
 2026,"568 au 08/10 (record battu) ; 411 au S1",,,,,,"CRE Eclairage n2 du 21/10/2026 ; RTE bilan S1 2026"
