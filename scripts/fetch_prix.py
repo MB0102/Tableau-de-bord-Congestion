@@ -1,9 +1,9 @@
-"""Collecte les séries de congestion pour le tableau de bord (dépôt Tableau-de-bord-Congestion).
+"""Collecte les séries de la page "Tableau-de-bord-Congestion" (focus France).
 
 Sources (gratuites, sans token) :
-  - prix day-ahead 15 min, zones FR et DE-LU : https://api.energy-charts.info/price?bzn=...&start=...&end=...
+  - prix day-ahead 15 min, zone FR : https://api.energy-charts.info/price?bzn=FR&start=...&end=...
   - production par filière + consommation, France : https://api.energy-charts.info/public_power?country=FR&start=...&end=...
-  Données SMARD / Bundesnetzagentur, licence CC BY 4.0 (attribution requise, faite dans le pied de page du dépôt).
+  Données SMARD / Bundesnetzagentur, licence CC BY 4.0 (attribution faite dans le pied de page du dépôt).
 
 Stratégie (même esprit que fetch_tb.py du dépôt TBx) :
   - fenêtre récente (~400 j) re-téléchargée en 15 min à chaque run (révisions de prix) ;
@@ -36,9 +36,8 @@ BACKFILL_START = os.getenv("BACKFILL_START", "2023-01-01")
 BACKFILL_CHUNK_DAYS = int(os.getenv("BACKFILL_CHUNK_DAYS", "366"))
 OUT = os.getenv("OUT", "data/prix_da.json")
 STATUS_OUT = os.getenv("STATUS_OUT", "data/source_status.json")
-EC_PRICE = "https://api.energy-charts.info/price?bzn={bzn}&start={s}&end={e}"
+EC_PRICE = "https://api.energy-charts.info/price?bzn=FR&start={s}&end={e}"
 EC_POWER = "https://api.energy-charts.info/public_power?country=FR&start={s}&end={e}"
-ZONES = ["FR", "DE-LU"]
 
 
 def write_status(st):
@@ -70,8 +69,8 @@ def http_json(url, retries=5):
     raise RuntimeError(f"échec après {retries} tentatives: {url[:90]} ({last})")
 
 
-def fetch_price(bzn, start, end):
-    j = http_json(EC_PRICE.format(bzn=bzn, s=start.isoformat(), e=end.isoformat()))
+def fetch_price(start, end):
+    j = http_json(EC_PRICE.format(s=start.isoformat(), e=end.isoformat()))
     return [[t, p] for t, p in zip(j["unix_seconds"], j["price"]) if p is not None]
 
 
@@ -106,7 +105,6 @@ def fetch_power(start, end):
         wind = j["production_types"][i_wind]["data"][i] / 1000 if i_wind is not None and j["production_types"][i_wind]["data"][i] is not None else None
         ld = load[i] / 1000 if load and load[i] is not None else None
         out.append([k, sol, wind, ld])
-    # moyenne horaire
     m = {}
     for k, sol, wind, ld in out:
         s = m.get(k)
@@ -151,52 +149,49 @@ def main():
     end = datetime.now(PARIS).date() + timedelta(days=1)
     out = {
         "generated_at": datetime.now(PARIS).isoformat(),
-        "fr_h": old.get("fr_h", []), "de_h": old.get("de_h", []),
-        "fr_15": old.get("fr_15", []), "de_15": old.get("de_15", []),
+        "fr_h": old.get("fr_h", []),
+        "fr_15": old.get("fr_15", []),
         "enr_h": old.get("enr_h", []),
         "backfill_to": old.get("backfill_to"),
     }
 
-    # --- prix : fenêtre récente en 15 min ---
+    # --- prix FR : fenêtre récente en 15 min ---
     recent_start = end - timedelta(days=RECENT_DAYS)
-    for bzn, key15, keyh in (("FR", "fr_15", "fr_h"), ("DE-LU", "de_15", "de_h")):
-        try:
-            pts = fetch_price(bzn, recent_start, end)
-            if pts:
-                out[key15] = [[t, round(p, 4)] for t, p in pts]
-                out[keyh] = merge_hourly(out[keyh], hourly(pts))
-                status["price_" + bzn] = {"ok": True, "points": len(pts), "mode": "recent 15min"}
-            else:
-                status["price_" + bzn] = {"ok": False, "error": "fetch vide", "points": 0}
-        except Exception as e:
-            status["price_" + bzn] = {"ok": False, "error": str(e)[:200]}
-        time.sleep(3)
+    try:
+        pts = fetch_price(recent_start, end)
+        if pts:
+            out["fr_15"] = [[t, round(p, 4)] for t, p in pts]
+            out["fr_h"] = merge_hourly(out["fr_h"], hourly(pts))
+            status["price_FR"] = {"ok": True, "points": len(pts), "mode": "recent 15min"}
+        else:
+            status["price_FR"] = {"ok": False, "error": "fetch vide", "points": 0}
+    except Exception as e:
+        status["price_FR"] = {"ok": False, "error": str(e)[:200]}
+    time.sleep(3)
 
     # --- backfill horaire progressif vers BACKFILL_START ---
     floor = date.fromisoformat(BACKFILL_START)
-    all_h = out["fr_h"] + out["de_h"]
-    if all_h:
-        oldest = datetime.fromtimestamp(min(p[0] for p in all_h), timezone.utc).date()
+    if out["fr_h"]:
+        oldest = datetime.fromtimestamp(min(p[0] for p in out["fr_h"]), timezone.utc).date()
     else:
         oldest = end
     cursor = date.fromisoformat(out["backfill_to"]) if out.get("backfill_to") else oldest
     chunk_end = min(cursor, oldest)
     chunk_start = max(chunk_end - timedelta(days=BACKFILL_CHUNK_DAYS), floor)
     if chunk_start < chunk_end:
-        for bzn, keyh in (("FR", "fr_h"), ("DE-LU", "de_h")):
-            try:
-                pts = fetch_price(bzn, chunk_start, chunk_end)
-                if pts:
-                    out[keyh] = merge_hourly(out[keyh], hourly(pts))
-                    status["backfill_" + bzn] = {"ok": True, "points": len(pts), "chunk": f"{chunk_start} -> {chunk_end}"}
-                else:
-                    status["backfill_" + bzn] = {"ok": False, "error": "fetch vide"}
-            except Exception as e:
-                status["backfill_" + bzn] = {"ok": False, "error": str(e)[:200]}
-            time.sleep(3)
+        try:
+            pts = fetch_price(chunk_start, chunk_end)
+            if pts:
+                out["fr_h"] = merge_hourly(out["fr_h"], hourly(pts))
+                status["backfill_FR"] = {"ok": True, "points": len(pts), "chunk": f"{chunk_start} -> {chunk_end}"}
+            else:
+                status["backfill_FR"] = {"ok": False, "error": "fetch vide"}
+        except Exception as e:
+            status["backfill_FR"] = {"ok": False, "error": str(e)[:200]}
         out["backfill_to"] = chunk_start.isoformat()
 
     # --- production EnR / conso : fenêtre récente + backfill horaire ---
+    time.sleep(3)
     try:
         pts = fetch_power(end - timedelta(days=POWER_RECENT_DAYS), end)
         if pts:

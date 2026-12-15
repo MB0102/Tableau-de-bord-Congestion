@@ -1,0 +1,58 @@
+{
+  "generated_at": "2026-12-15T08:00:00+01:00",
+  "note": "Gestion de la congestion du réseau électrique français, chiffres publiés. Recettes et coûts 'art. 19' = frontières UE uniquement (hors Grande-Bretagne et Suisse), rapports CRE transmis à l'ACER en application de l'article 19§5 du règlement (UE) 2019/943. L'excédent éventuel vient en déduction du TURPE.",
+  "recettes_couts": {
+    "2023": { "recettes_me": 1939.6, "couts_me": 1173.2, "excedent_me": 766.4, "source": "CRE, rapport du 28/03/2024" },
+    "2024": { "recettes_me": 1585.5, "couts_me": 1376.6, "excedent_me": 208.9, "source": "CRE, rapport n°2025-01 du 27/03/2025" },
+    "2025": { "recettes_me": 2050.3, "couts_me": 1590.5, "excedent_me": 459.7, "source": "CRE, rapport n°2026-03 du 07/04/2026" }
+  },
+  "couts_2025_postes": [
+    { "poste": "Rémunération PTR/FTR (droits de transport long terme)", "me": 803.5 },
+    { "poste": "Autres charges liées aux investissements réseau", "me": 447.7 },
+    { "poste": "Charges de capital du réseau transfrontalier", "me": 217.7 },
+    { "poste": "Redispatching + countertrading (mesures de fermeté)", "me": 99.6 },
+    { "poste": "Coordinateurs régionaux (CORESO, etc.)", "me": 13.0 },
+    { "poste": "Compensation de la fermeté", "me": 4.6 },
+    { "poste": "Frais de gestion des enchères / projets européens", "me": 4.5 }
+  ],
+  "recettes_frontieres": {
+    "2025": [
+      { "frontiere": "France – Italie", "me": 969.2 },
+      { "frontiere": "France – Région Core (Allemagne, Belgique)", "me": 717.1 },
+      { "frontiere": "France – Espagne", "me": 345.0 },
+      { "frontiere": "Plateforme TERRE", "me": 19.0 }
+    ],
+    "2024": [
+      { "frontiere": "France – Italie", "me": 748.5 },
+      { "frontiere": "France – Région Core (Allemagne, Belgique)", "me": 464.3 },
+      { "frontiere": "France – Espagne", "me": 365.3 },
+      { "frontiere": "Plateforme TERRE", "me": 7.3 }
+    ]
+  },
+  "heures_prix_negatifs": {
+    "2023": { "h": 147, "source": "CRE Éclairage n°1 (2024) / RTE" },
+    "2024": { "h": 361, "source": "CRE Éclairage n°2 (2026) ; RTE bilan électrique 2024 : 352 h" },
+    "2025": { "h": 513, "source": "CRE Éclairage n°2 / RTE bilan électrique 2025" },
+    "2026": { "h_s1": 411, "h_au_08oct": 568, "source": "RTE (S1 2026) ; CRE Éclairage n°2 : 568 h au 08/10/2026, record annuel déjà dépassé" }
+  },
+  "modulation_enr": {
+    "2023": { "twh": 0.5, "gw_moy_ecretes": 3.7, "source": "Baromètre RTE / Bilan prévisionnel 2025" },
+    "2024": { "twh": 1.5, "gw_moy_ecretes": 4.3, "source": "RTE bilan électrique 2025" },
+    "2025": { "twh": 3.0, "gw_moy_ecretes": 5.2, "source": "RTE bilan électrique 2025 / baromètre RTE (écrêtements lors des prix négatifs)" }
+  },
+  "part_enr_offre_pres_zero_12h_16h_pct": { "2023": 33, "2026_s1": 44, "source": "CRE Éclairage n°2 du 21/10/2026 : volumes EnR offerts entre -1 et +1 €/MWh entre 12h et 16h" },
+  "redispatch_interne": { "cout_2024_me": 150, "projection_2035": "sans renforcement du réseau, ~3 Md€/an et 24 à 40 TWh de redispatch en 2035", "source": "RTE, SDDR 2025, fiche 10 (renforcement de la structure HTB)" },
+  "sources": [
+    "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/260407_Rapport_Utilisation_recettes_congestion_2025.pdf",
+    "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2025/250327_Rapport_Utilisation_recettes_congestion_2024.pdf",
+    "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2024/240328_Rapport_Utilisation_recettes_congestion_2023.pdf",
+    "https://www.cre.fr/fileadmin/Documents/Rapports_et_etudes/2026/Eclairage_2_Prix-negatifs.pdf",
+    "https://assets.rte-france.com/prod/public/2026-03/Bilan-electrique-2025-rapport-complet_0.pdf",
+    "https://assets.rte-france.com/prod/public/2026-02/Bilan-electrique-2025-principaux-resultats.pdf",
+    "https://assets.rte-france.com/prod/public/2025-03/2025-03-07-sddr-fiche-10-renforcement-de-la-structure.pdf",
+    "https://www.data.gouv.fr/datasets/congestion/",
+    "https://transparency.entsoe.eu (zone 10YFR-RTE------C, redispatch 14.1.10, countertrading 13.1.B, CC BY 4.0)",
+    "https://data.rte-france.com/catalog",
+    "https://api.energy-charts.info (prix DA FR, public_power FR ; données SMARD, CC BY 4.0)"
+  ]
+}
