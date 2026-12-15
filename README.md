@@ -26,3 +26,5 @@ Déployée sur GitHub Pages : **https://mb0102.github.io/Tableau-de-bord-Congest
 - `data/redispatch_fr.json` : chiffres publiés (RTE SDDR 2025, rapports CRE) avec leurs sources.
 - `data/prix_da.json` : prix DA FR 15 min (fenêtre ~400 j) + horaire backfillé, rempli automatiquement chaque nuit par `.github/workflows/update-data.yml` (`scripts/fetch_prix.py`) ; la page tente aussi un fetch live energy-charts côté navigateur (cache localStorage 1 h).
 - `.github/workflows/pages.yml` : déploiement GitHub Pages automatique à chaque push sur `main`.
+
+<!-- déploiement v4 forcée le 2026-12-15 -->
