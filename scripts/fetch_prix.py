@@ -2,7 +2,7 @@
 
 Sources (gratuites, sans token) :
   - prix day-ahead 15 min, zone FR : https://api.energy-charts.info/price?bzn=FR&start=...&end=...
-  - production par filière + consommation, France : https://api.energy-charts.info/public_power?country=FR&start=...&end=...
+  - production par filière + consommation, France : https://api.energy-charts.info/public_power?country=fr&start=...&end=... (pays en minuscules, sinon HTTP 400)
   Données SMARD / Bundesnetzagentur, licence CC BY 4.0 (attribution faite dans le pied de page du dépôt).
 
 Stratégie (même esprit que fetch_tb.py du dépôt TBx) :
@@ -37,7 +37,7 @@ BACKFILL_CHUNK_DAYS = int(os.getenv("BACKFILL_CHUNK_DAYS", "366"))
 OUT = os.getenv("OUT", "data/prix_da.json")
 STATUS_OUT = os.getenv("STATUS_OUT", "data/source_status.json")
 EC_PRICE = "https://api.energy-charts.info/price?bzn=FR&start={s}&end={e}"
-EC_POWER = "https://api.energy-charts.info/public_power?country=FR&start={s}&end={e}"
+EC_POWER = "https://api.energy-charts.info/public_power?country=fr&start={s}&end={e}"
 
 
 def write_status(st):

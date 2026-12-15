@@ -7,7 +7,7 @@ Déployée sur GitHub Pages : **https://mb0102.github.io/Tableau-de-bord-Congest
 ## Contenu
 
 - **KPIs** : coût total du redispatch RTE 2024 (~150 M€, ~2 TWh, SDDR 2025), poste « mesures de fermeté dont redispatching et countertrading » de la CRE (65,9 M€ en 2023, 36,8 M€ en 2024, 99,6 M€ en 2025), projections SDDR 2035 (300-500 M€/an en stratégie de référence, ~3 Md€/an sans renforcement du réseau), heures à prix négatif sur la période affichée.
-- **Graphique principal** : coût du redispatching en M€ (2023-2025 + projections 2035 hachurées) et volume en TWh (axe droit).
+- **Graphiques principaux** (deux panneaux mono-axe, façon Tufte : barres depuis zéro, valeurs directes, hachures pour les projections) : coût des parades de congestion en M€/an (2023-2025 CRE + total RTE 2024 SDDR + projection 2035) et volume en TWh/an (écrêtement EnR + volume total RTE + projections 2035).
 - **Signal prix** (données live [energy-charts](https://api.energy-charts.info), CC BY 4.0) : prix day-ahead France avec zoom au clic-glissé, heatmap jour × heure, profil horaire par année, prix par décile de production solaire, production EnR vs consommation.
 - **Contexte publié** : heures de prix négatifs par an (147 → 361 → 513 h, record 568 h au 08/10/2026) et modulation/écrêtement des EnR (0,5 → 1,5 → ~3 TWh).
 - Tableau mensuel des prix, export CSV, diagnostic des sources.
@@ -24,7 +24,7 @@ Déployée sur GitHub Pages : **https://mb0102.github.io/Tableau-de-bord-Congest
 
 - `index.html` : page unique, aucun framework, SVG rendus en JS vanilla (infobulles, zoom clic-glissé, double-clic reset).
 - `data/redispatch_fr.json` : chiffres publiés (RTE SDDR 2025, rapports CRE) avec leurs sources.
-- `data/prix_da.json` : prix DA FR 15 min (fenêtre ~400 j) + horaire backfillé, rempli automatiquement chaque nuit par `.github/workflows/update-data.yml` (`scripts/fetch_prix.py`) ; la page tente aussi un fetch live energy-charts côté navigateur (cache localStorage 1 h).
+- `data/prix_da.json` : prix DA FR 15 min (fenêtre ~400 j) + horaire backfillé, production EnR/conso horaires (`enr_h`, [t, solaire GW, éolien GW, conso GW]), remplis automatiquement chaque nuit par `.github/workflows/update-data.yml` (`scripts/fetch_prix.py`, endpoint `/public_power?country=fr` en minuscules) ; la page tente aussi un fetch live energy-charts côté navigateur (cache localStorage 1 h).
 - `.github/workflows/pages.yml` : déploiement GitHub Pages automatique à chaque push sur `main`.
 
-<!-- déploiement v4 forcée le 2026-12-15 -->
+<!-- v5 le 2026-12-15 : deux graphiques redispatch mono-axe (Tufte), profil horaire sur percentiles p1/p99 avec labels d'année directs, EnR réparés (country=fr + production_types côté client) -->

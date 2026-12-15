@@ -106,7 +106,7 @@ footer a:hover{text-decoration:underline}
   .ctl.range{min-width:100%}
 }
 </style>
-<!-- v4.1 deploiement -->
+<!-- v5 : redispatch RTE en deux graphiques mono-axe (Tufte), percentiles pour le profil horaire, public_power country=fr + production_types côté client -->
 </head>
 <body>
 <div class="wrap">
@@ -175,11 +175,16 @@ footer a:hover{text-decoration:underline}
 
 <section id="redSec">
   <h2>Le coût du redispatching <span class="sub">M€ par an — mesures de fermeté (CRE) et total RTE (SDDR), projections 2035</span></h2>
-  <p class="note">Deux périmètres complémentaires : le poste <b>« mesures de fermeté dont redispatching et countertrading »</b> des rapports annuels de la CRE (règlement UE 2019/943, art. 19§5, frontières européennes) ; et le <b>total du redispatching réalisé par RTE</b> chiffré dans le SDDR 2025 (fiche 12 : ~150 M€ et ~2 TWh en 2024). Les barres hachurées sont les projections SDDR 2035. Ces coûts sont <b>répercutés dans le TURPE</b> (fiche 10).</p>
-  <div class="chart"><h3>Coût du redispatching (M€) et volume (TWh)</h3>
-    <div class="cap">barres = coût en M€ (axe gauche) ; points reliés = volume en TWh (axe droit). Survolez pour la source.</div>
-    <svg id="cRed" viewBox="0 0 520 330" role="img" aria-label="Coût du redispatching en millions d'euros"></svg>
-    <div class="legend" id="legRed"></div>
+  <p class="note">Deux périmètres complémentaires : le poste <b>« mesures de fermeté dont redispatching et countertrading »</b> des rapports annuels de la CRE (règlement UE 2019/943, art. 19§5, frontières européennes, barres noires) ; et le <b>total du redispatching réalisé par RTE</b> chiffré dans le SDDR 2025 (barre bleue : ~150 M€ et ~2 TWh en 2024). Les barres hachurées sont les projections SDDR 2035. Hors échelle : <b>~3 Md€/an en 2035 sans renforcement du réseau HTB</b> (fiche 10). Ces coûts sont <b>répercutés dans le TURPE</b>. Coût et volume sont en graphiques séparés, chacun sur son propre axe (pas de double axe). Survolez une barre pour la source.</p>
+  <div class="grid2">
+    <div class="chart"><h3>Coût des parades de congestion (M€/an)</h3>
+      <div class="cap">barres depuis zéro, valeur au-dessus de chaque barre</div>
+      <svg id="cRedC" viewBox="0 0 520 330" role="img" aria-label="Coût du redispatching en millions d'euros par an"></svg>
+    </div>
+    <div class="chart"><h3>Volume redispatché ou modulé (TWh/an)</h3>
+      <div class="cap">écrêtement des EnR (solaire) et volume total RTE (bleu) ; projections 2035 hachurées</div>
+      <svg id="cRedV" viewBox="0 0 520 330" role="img" aria-label="Volume de redispatching en TWh par an"></svg>
+    </div>
   </div>
 </section>
 
@@ -347,21 +352,25 @@ function areaPath(pts, yBase){
     pts.map(p => "L" + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ") +
     " L" + pts[pts.length-1][0].toFixed(1) + " " + yBase.toFixed(1) + " Z";
 }
-function axes(svg, x, y, w, h, xTicks, yTicks, y2Ticks, fmtY, fmtY2, fmtX){
-  el("rect", { x, y, width: w, height: h, fill: "none", stroke: "#e3e6ea" }, svg);
+/* range-frame Tufte : axe gauche + axe bas uniquement, graduations courtes, pas de grille, pas d'axe droit */
+function axes(svg, x, y, w, h, xTicks, yTicks, fmtY, fmtX){
+  el("line", { x1: x, y1: y, x2: x, y2: y + h, stroke: "#b9bfc7", "stroke-width": 1 }, svg);
+  el("line", { x1: x, y1: y + h, x2: x + w, y2: y + h, stroke: "#b9bfc7", "stroke-width": 1 }, svg);
   for (const t of yTicks){
     const yy = y + h - (t.v - t.min) / (t.max - t.min) * h;
-    el("line", { x1: x, y1: yy, x2: x + w, y2: yy, stroke: "#eef0f3", "stroke-width": 1 }, svg);
-    txt(svg, x - 6, yy + 3.5, fmtY(t.v), { "text-anchor": "end" });
-  }
-  if (y2Ticks) for (const t of y2Ticks){
-    const yy = y + h - (t.v - t.min) / (t.max - t.min) * h;
-    txt(svg, x + w + 6, yy + 3.5, fmtY2(t.v), { "text-anchor": "start", fill: CONFIG.accent });
+    el("line", { x1: x - 4, y1: yy, x2: x, y2: yy, stroke: "#b9bfc7", "stroke-width": 1 }, svg);
+    txt(svg, x - 7, yy + 3.5, fmtY(t.v), { "text-anchor": "end" });
   }
   for (const t of xTicks.ticks){
     const xx = x + (t.v - xTicks.min) / (xTicks.max - xTicks.min) * w;
+    el("line", { x1: xx, y1: y + h, x2: xx, y2: y + h + 4, stroke: "#b9bfc7", "stroke-width": 1 }, svg);
     txt(svg, xx, y + h + 16, fmtX(t.v), { "text-anchor": "middle" });
   }
+}
+function pct(arr, p){
+  const a = arr.filter(v => isFinite(v)).slice().sort((x, y) => x - y);
+  if (!a.length) return NaN;
+  return a[Math.min(a.length - 1, Math.floor(p / 100 * (a.length - 1)))];
 }
 function xTimeLabels(min, max, w){
   const span = max - min, day = 864e5;
@@ -466,75 +475,65 @@ function dayHour(series, granMin, from, to){
 </script>
 <script>
 "use strict";
-/* =================== rendu : coût du redispatching =================== */
-function renderRed(){
-  const svg = $("cRed"); svg.innerHTML = "";
-  const red = state.red; if (!red) return;
+/* =================== rendu : coût du redispatching (2 graphiques mono-axe) =================== */
+function hatchDefs(svg, id, bg, fg){
+  const defs = el("defs", {}, svg);
+  const pat = el("pattern", { id, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+  el("rect", { width: 6, height: 6, fill: bg }, pat);
+  el("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: fg, "stroke-width": 2 }, pat);
+}
+function barChart(svgId, bars, unit, fmtVal){
+  /* bars: [{l, v} ou {l, range:[lo,hi], src, kind}] — barres depuis zéro, valeur directe au-dessus */
+  const svg = $(svgId); svg.innerHTML = "";
+  if (!bars.length) return;
   const W = CONFIG.M, H = CONFIG.Mh, p = CONFIG.pad;
   const w = W - p.l - p.r, h = H - p.t - p.b;
-  // séries de barres : [label, me, volumeTWh|null, couleur, hatch, source]
-  const fer = red.fermete_art19, tot = red.cout_total_rte["2024"], proj = red.projections_2035;
-  const bars = [
-    { l: "2023", me: fer["2023"].me, twh: null, src: fer["2023"].source, kind: "fer" },
-    { l: "2024 (fermeté CRE)", me: fer["2024"].me, twh: null, src: fer["2024"].source, kind: "fer" },
-    { l: "2024 (total RTE, SDDR)", me: tot.me, twh: tot.twh, src: tot.source, kind: "tot" },
-    { l: "2025", me: fer["2025"].me, twh: null, src: fer["2025"].source, kind: "fer" },
-    { l: "2035 réf.", me: proj[0].me, twh: proj[0].twh_moy, src: proj[0].source, kind: "proj" },
-    { l: "2035 sans renforcement", me: proj[1].me, twh: proj[1].twh_moy, src: proj[1].source, kind: "proj" }
-  ];
-  const maxMe = Math.max(...bars.map(b => b.me)) * 1.12;
-  const maxTwh = 40;
+  hatchDefs(svg, "hatch" + svgId, "#fdf6f5", CONFIG.negColor);
+  const maxV = Math.max(...bars.map(b => b.range ? b.range[1] : b.v)) * 1.14;
   const bw = w / bars.length;
-  // hachures pour projections
-  const defs = el("defs", {}, svg);
-  const pat = el("pattern", { id: "hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
-  el("rect", { width: 6, height: 6, fill: "#f3d9d6" }, pat);
-  el("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: CONFIG.negColor, "stroke-width": 2 }, pat);
-  // axes
-  const yT = niceTicks(0, maxMe, 5).ticks.map(v => ({ v, min: 0, max: maxMe }));
-  const y2 = niceTicks(0, maxTwh, 4).ticks.map(v => ({ v, min: 0, max: maxTwh }));
+  const yT = niceTicks(0, maxV, 4).ticks.map(v => ({ v, min: 0, max: maxV }));
   axes(svg, p.l, p.t, w, h,
     { ticks: bars.map((b, i) => ({ v: i })), min: -0.5, max: bars.length - 0.5 },
-    yT, y2,
-    v => fmtInt.format(v) + " M€", v => fmtInt.format(v) + " TWh",
-    i => bars[i] ? bars[i].l : "");
-  const yOf = v => p.t + h - v / maxMe * h;
-  const y2Of = v => p.t + h - v / maxTwh * h;
-  const barEls = [];
+    yT, v => fmtInt.format(v), i => bars[i] ? bars[i].l : "");
+  const yOf = v => p.t + h - v / maxV * h;
   bars.forEach((b, i) => {
-    const x = p.l + i * bw + bw * 0.18, bwid = bw * 0.64;
-    const fill = b.kind === "fer" ? CONFIG.ink : b.kind === "tot" ? CONFIG.accent : "url(#hatch)";
-    const r = el("rect", { x, y: yOf(b.me), width: bwid, height: Math.max(1, p.t + h - yOf(b.me)), fill, rx: 1 }, svg);
-    barEls.push({ r, b });
-    txt(svg, x + bwid / 2, yOf(b.me) - 5, fmtInt.format(b.me), { "text-anchor": "middle", fill: CONFIG.ink, "font-size": 10.5 });
-  });
-  // volumes (points, axe droit)
-  const volPts = [];
-  bars.forEach((b, i) => { if (b.twh != null) volPts.push([p.l + i * bw + bw * 0.5, y2Of(b.twh), b]); });
-  if (volPts.length > 1)
-    el("path", { d: linePath(volPts.map(q => [q[0], q[1]])), fill: "none", stroke: CONFIG.accent, "stroke-width": 2, "stroke-dasharray": "5 3" }, svg);
-  for (const q of volPts){
-    el("circle", { cx: q[0], cy: q[1], r: 4.5, fill: "#fff", stroke: CONFIG.accent, "stroke-width": 2 }, svg);
-    txt(svg, q[0], q[1] - 9, fmt1.format(q[2].twh) + " TWh", { "text-anchor": "middle", fill: CONFIG.accent, "font-size": 10 });
-  }
-  // infobulles
-  barEls.forEach(({ r, b }) => {
-    r.addEventListener("mousemove", e => showTip(b.l + "\n" + fmt1.format(b.me) + " M€" + (b.twh != null ? "\nvolume ~ " + b.twh + " TWh" : "") + "\n" + b.src, e.clientX, e.clientY));
+    const x = p.l + i * bw + bw * 0.16, bwid = bw * 0.68;
+    const fill = b.kind === "fer" ? CONFIG.ink : b.kind === "tot" ? CONFIG.accent : b.kind === "mod" ? CONFIG.solar : "url(#hatch" + svgId + ")";
+    let r, ly, label;
+    if (b.range){
+      const yTop = yOf(b.range[1]), yBot = yOf(b.range[0]);
+      r = el("rect", { x, y: yTop, width: bwid, height: Math.max(2, yBot - yTop), fill, stroke: CONFIG.negColor, "stroke-width": 1, "stroke-dasharray": "3 2" }, svg);
+      label = fmtVal(b.range[0]) + "–" + fmtVal(b.range[1]);
+      ly = yTop - 6;
+    } else {
+      const y = yOf(b.v);
+      r = el("rect", { x, y, width: bwid, height: Math.max(1.5, p.t + h - y), fill, rx: 1 }, svg);
+      label = (b.approx ? "~" : "") + fmtVal(b.v);
+      ly = y - 6;
+    }
+    txt(svg, x + bwid / 2, ly, label, { "text-anchor": "middle", fill: CONFIG.ink, "font-size": 10.5, "font-weight": 600 });
+    const tipTxt = b.l + "\n" + (b.range ? fmtVal(b.range[0]) + " à " + fmtVal(b.range[1]) + " " + unit : (b.approx ? "~" : "") + fmtVal(b.v) + " " + unit) + (b.src ? "\n" + b.src : "");
+    r.addEventListener("mousemove", e => showTip(tipTxt, e.clientX, e.clientY));
     r.addEventListener("mouseleave", hideTip);
   });
-  // légende
-  const leg = $("legRed"); leg.innerHTML = "";
-  [["mesures de fermeté CRE (redispatch + countertrading)", CONFIG.ink, "bar"],
-   ["total redispatch RTE (SDDR 2025)", CONFIG.accent, "bar"],
-   ["projection 2035 (SDDR)", "url(#hatch)", "bar"],
-   ["volume redispatch (TWh, axe droit)", CONFIG.accent, "line"]].forEach(([label, col, kind]) => {
-    const li = document.createElement("span"); li.className = "li";
-    const sw = document.createElement("span"); sw.className = "sw " + kind;
-    sw.style.background = kind === "line" ? "transparent" : col;
-    if (kind === "line"){ sw.style.height = "2px"; sw.style.borderTop = "2px dashed " + col; }
-    li.appendChild(sw); li.appendChild(document.createTextNode(label));
-    leg.appendChild(li);
-  });
+}
+function renderRed(){
+  const red = state.red; if (!red) return;
+  const fer = red.fermete_art19 || {}, tot = (red.cout_total_rte || {})["2024"] || {}, proj = red.projections_2035 || [];
+  // panneau coût (M€/an)
+  const barsC = [];
+  for (const y of ["2023", "2024", "2025"]) if (fer[y]) barsC.push({ l: y, v: fer[y].me, kind: "fer", src: fer[y].source });
+  if (tot.me) barsC.push({ l: "2024 RTE", v: tot.me, approx: true, kind: "tot", src: tot.source + " (périmètre total RTE, pas seulement fermeté)" });
+  if (proj[0]) barsC.push({ l: "2035 réf.", range: [300, Math.max(300, proj[0].me)], kind: "proj", src: proj[0].source + " — fourchette 300-500 M€/an ; hors échelle : ~3 000 M€/an sans renforcement (fiche 10)" });
+  barChart("cRedC", barsC, "M€/an", v => fmt1.format(v));
+  // panneau volume (TWh/an)
+  const mo = red.modulation_enr || {};
+  const barsV = [];
+  for (const y of ["2023", "2024", "2025"]) if (mo[y]) barsV.push({ l: y, v: mo[y].twh, kind: "mod", src: mo[y].source + " — écrêtement/modulation des EnR (GW moy. écrêtés : " + mo[y].gw_moy_ecretes + ")" });
+  if (tot.twh) barsV.push({ l: "2024 RTE", v: tot.twh, approx: true, kind: "tot", src: tot.source });
+  if (proj[0]) barsV.push({ l: "2035 réf.", range: [4, 8], kind: "proj", src: proj[0].source });
+  if (proj[1]) barsV.push({ l: "2035 s/r.", range: [35, 40], kind: "proj", src: proj[1].source });
+  barChart("cRedV", barsV, "TWh/an", v => fmt1.format(v));
 }
 /* =================== rendu : prix DA =================== */
 function renderPrice(){
@@ -561,7 +560,7 @@ function renderPrice(){
   }
   const yT = niceTicks(min, max, 6).ticks.map(v => ({ v, min, max }));
   const xl = xTimeLabels(t0, t1, w);
-  axes(svg, p.l, p.t, w, h, { ticks: xl.ticks, min: t0, max: t1 }, yT, null, v => fmtInt.format(v), null, xl.fmtX);
+  axes(svg, p.l, p.t, w, h, { ticks: xl.ticks, min: t0, max: t1 }, yT, v => fmtInt.format(v), xl.fmtX);
   const pts = data.map(d => [xOf(d[0]), yOf(d[1])]);
   el("path", { d: areaPath(pts, yOf(Math.max(0, min))), fill: "rgba(31,111,178,.10)" }, svg);
   el("path", { d: linePath(pts), fill: "none", stroke: CONFIG.accent, "stroke-width": 1.6 }, svg);
@@ -645,15 +644,19 @@ function renderProf(){
   if (!years.length) return;
   const cols = ["#1f6fb2", "#d99a26", "#2e7d4f", "#b23a2f", "#7a7f87", "#8e5aa8"];
   const all = []; for (const y of years) for (const arr of byYear.get(y)) for (const v of arr) all.push(v);
-  let lo = Math.min(...all, 0) * 1.08, hi = Math.max(...all) * 1.08;
+  // échelle sur percentiles p1/p99 pour ne pas écraser la courbe par un point aberrant
+  let lo = pct(all, 1), hi = pct(all, 99);
+  if (!isFinite(lo) || !isFinite(hi) || hi <= lo){ lo = Math.min(...all); hi = Math.max(...all); }
+  lo = Math.min(0, lo) * 1.06; hi = Math.max(0, hi) * 1.06;
+  if (hi <= lo) hi = lo + 1;
   const xOf = hh => p.l + hh / 23 * w;
   const yOf = v => p.t + h - (v - lo) / (hi - lo) * h;
   if (lo < 0){ el("line", { x1: p.l, y1: yOf(0), x2: p.l + w, y2: yOf(0), stroke: CONFIG.negColor, "stroke-dasharray": "4 3", "stroke-width": 1 }, svg); }
   const yT = niceTicks(lo, hi, 5).ticks.map(v => ({ v, min: lo, max: hi }));
   axes(svg, p.l, p.t, w, h,
     { ticks: [0, 3, 6, 9, 12, 15, 18, 21, 23].map(v => ({ v })), min: 0, max: 23 },
-    yT, null, v => fmtInt.format(v), null, hh => String(hh).padStart(2,"0") + "h");
-  const leg = $("legProf"); leg.innerHTML = "";
+    yT, v => fmtInt.format(v), hh => String(hh).padStart(2,"0") + "h");
+  $("legProf").innerHTML = "";
   years.forEach((y, i) => {
     const col = cols[i % cols.length];
     const pts = [];
@@ -662,10 +665,8 @@ function renderProf(){
       pts.push([xOf(hh), yOf(median(arr))]);
     }
     el("path", { d: linePath(pts), fill: "none", stroke: col, "stroke-width": 1.8 }, svg);
-    const li = document.createElement("span"); li.className = "li";
-    const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = col;
-    li.appendChild(sw); li.appendChild(document.createTextNode(String(y)));
-    leg.appendChild(li);
+    // direct label de l'année à l'extrémité droite de la courbe
+    if (pts.length) txt(svg, p.l + w + 6, pts[pts.length - 1][1] + 3.5, String(y), { fill: col, "font-size": 10.5, "font-weight": 600 });
   });
 }
 /* =================== rendu : prix vs décile solaire =================== */
@@ -697,8 +698,7 @@ function renderSol(){
   const yT = niceTicks(lo, hi, 5).ticks.map(v => ({ v, min: lo, max: hi }));
   axes(svg, p.l, p.t, w, h,
     { ticks: dec.map((d, i) => ({ v: i })), min: -0.5, max: 9.5 },
-    yT, null, v => fmtInt.format(v), null, i => "D" + (i + 1));
-  txt(svg, p.l + w / 2, p.t + h + 24, "déciles de production solaire croissante (D1 = quasi nulle)", { "text-anchor": "middle", "font-size": 9.5 });
+    yT, v => fmtInt.format(v), i => "D" + (i + 1));
   const pts = dec.map((d, i) => [xOf(i), yOf(d.p)]);
   el("path", { d: linePath(pts), fill: "none", stroke: CONFIG.solar, "stroke-width": 2 }, svg);
   for (const q of pts) el("circle", { cx: q[0], cy: q[1], r: 3.5, fill: q[1] < yOf(0) ? CONFIG.negColor : CONFIG.solar }, svg);
@@ -728,7 +728,7 @@ function renderNeg(){
   const yT = niceTicks(0, max, 4).ticks.map(v => ({ v, min: 0, max }));
   axes(svg, p.l, p.t, w, h,
     { ticks: rows.map((r, i) => ({ v: i })), min: -0.5, max: rows.length - 0.5 },
-    yT, null, v => fmtInt.format(v) + " h", null, i => rows[i].l);
+    yT, v => fmtInt.format(v) + " h", i => rows[i].l);
   rows.forEach((r, i) => {
     const x = p.l + i * bw + bw * 0.2, bwid = bw * 0.6;
     const y = p.t + h - r.h / max * h;
@@ -738,7 +738,7 @@ function renderNeg(){
     rect.addEventListener("mouseleave", hideTip);
   });
 }
-/* =================== rendu : modulation / écrêtement EnR =================== */
+/* =================== rendu : modulation / écrêtement EnR (axe unique TWh) =================== */
 function renderMod(){
   const svg = $("cMod"); svg.innerHTML = "";
   const W = CONFIG.M, H = CONFIG.Mh, p = CONFIG.pad;
@@ -750,21 +750,18 @@ function renderMod(){
     { l: "2024", twh: mo["2024"].twh, gw: mo["2024"].gw_moy_ecretes, src: mo["2024"].source },
     { l: "2025", twh: mo["2025"].twh, gw: mo["2025"].gw_moy_ecretes, src: mo["2025"].source + (mo["2025"].gw_detail ? " (" + mo["2025"].gw_detail + ")" : "") }
   ];
-  const maxT = Math.max(...rows.map(r => r.twh)) * 1.15, maxG = Math.max(...rows.map(r => r.gw)) * 1.15;
+  const maxT = Math.max(...rows.map(r => r.twh)) * 1.22;
   const bw = w / rows.length;
   const yT = niceTicks(0, maxT, 4).ticks.map(v => ({ v, min: 0, max: maxT }));
-  const y2 = niceTicks(0, maxG, 4).ticks.map(v => ({ v, min: 0, max: maxG }));
   axes(svg, p.l, p.t, w, h,
     { ticks: rows.map((r, i) => ({ v: i })), min: -0.5, max: rows.length - 0.5 },
-    yT, y2, v => fmt1.format(v) + " TWh", v => fmt1.format(v) + " GW", i => rows[i].l);
+    yT, v => fmt1.format(v) + " TWh", i => rows[i].l);
   rows.forEach((r, i) => {
     const x = p.l + i * bw + bw * 0.2, bwid = bw * 0.6;
     const y = p.t + h - r.twh / maxT * h;
     const rect = el("rect", { x, y, width: bwid, height: Math.max(1, p.t + h - y), fill: CONFIG.solar, rx: 1 }, svg);
-    txt(svg, x + bwid / 2, y - 5, fmt1.format(r.twh) + " TWh", { "text-anchor": "middle", fill: CONFIG.ink, "font-size": 10.5 });
-    const gy = p.t + h - r.gw / maxG * h;
-    el("circle", { cx: x + bwid / 2, cy: gy, r: 4, fill: "#fff", stroke: CONFIG.accent, "stroke-width": 2 }, svg);
-    txt(svg, x + bwid / 2, gy - 9, fmt1.format(r.gw) + " GW", { "text-anchor": "middle", fill: CONFIG.accent, "font-size": 10 });
+    // une seule étiquette au-dessus de la barre : TWh + GW moyenne, pas de superposition
+    txt(svg, x + bwid / 2, y - 6, fmt1.format(r.twh) + " TWh · ~" + fmt1.format(r.gw) + " GW moy.", { "text-anchor": "middle", fill: CONFIG.ink, "font-size": 10, "font-weight": 600 });
     rect.addEventListener("mousemove", e => showTip(r.l + " : modulation/écrêtement " + fmt1.format(r.twh) + " TWh\npuissance écrêtée moyenne " + fmt1.format(r.gw) + " GW\n" + r.src, e.clientX, e.clientY));
     rect.addEventListener("mouseleave", hideTip);
   });
@@ -800,7 +797,7 @@ function renderMix(){
   const yOf = v => p.t + h - v / max * h;
   const yT = niceTicks(0, max, 5).ticks.map(v => ({ v, min: 0, max }));
   const xl = xTimeLabels(t0, t1, w);
-  axes(svg, p.l, p.t, w, h, { ticks: xl.ticks, min: t0, max: t1 }, yT, null, v => fmtInt.format(v), null, xl.fmtX);
+  axes(svg, p.l, p.t, w, h, { ticks: xl.ticks, min: t0, max: t1 }, yT, v => fmtInt.format(v), xl.fmtX);
   const sPts = rows.map(r => [xOf(r[0]), yOf(r[1])]);
   const wPts = rows.map(r => [xOf(r[0]), yOf(r[1] + r[2])]);
   el("path", { d: areaPath(sPts, p.t + h), fill: "rgba(217,154,38,.35)" }, svg);
@@ -958,7 +955,9 @@ async function loadLocal(){
   try {
     const p = await loadJson(CONFIG.priceJson);
     state.fr = (p.fr_15 && p.fr_15.length ? p.fr_15 : p.fr_h) || [];
-    state.enr = p.enr_h || [];
+    const eh = p.enr_h || [];   // entrées [t, solar_GW, wind_GW, load_GW]
+    state.enr = eh.map(e => [e[0], e[1], e[2]]);
+    state.conso = eh.filter(e => e[3] != null).map(e => [e[0], e[3]]);
   } catch(e){ console.warn(e); }
 }
 async function fetchLive(){
@@ -972,7 +971,9 @@ async function fetchLive(){
       const start = new Date(now - 30 * 864e5).toISOString().slice(0, 10);
       const r = await fetch(CONFIG.apiPrice + "&start=" + start);
       if (r.ok) price = await r.json();
-      const r2 = await fetch(CONFIG.apiPower + new Date(now - 60 * 864e5).toISOString().slice(0, 19).replace("T", " "));
+      const pStart = new Date(now - 120 * 864e5).toISOString().slice(0, 10);
+      const pEnd = new Date(now + 864e5).toISOString().slice(0, 10);
+      const r2 = await fetch(CONFIG.apiPower + pStart + "&end=" + pEnd);
       if (r2.ok) power = await r2.json();
       localStorage.setItem(CONFIG.cacheKey, JSON.stringify({ t: now, price, power }));
     }
@@ -985,8 +986,16 @@ async function fetchLive(){
       state.live = true;
     }
     if (power && power.unix_seconds){
-      const enr = power.unix_seconds.map((s, i) => [s, (power.solar || [])[i] != null ? power.solar[i] / 1000 : NaN, (power.wind_onshore || power.wind || [])[i] != null ? (power.wind_onshore || power.wind)[i] / 1000 : NaN]);
-      const conso = power.unix_seconds.map((s, i) => [s, (power["total_load"] || power.load || [])[i] != null ? (power["total_load"] || power.load)[i] / 1000 : NaN]);
+      // /public_power renvoie production_types: [{name, data:[...]}], plus éventuellement "load"
+      const pt = power.production_types || [];
+      const idx = {}; pt.forEach((q, i) => { idx[q.name] = i; });
+      const g = (name, i) => { const j = idx[name]; return (j == null || !pt[j] || pt[j].data[i] == null) ? null : pt[j].data[i]; };
+      const loadArr = power.load;
+      const enr = power.unix_seconds.map((s, i) => [s,
+        g("Solar", i) != null ? g("Solar", i) / 1000 : NaN,
+        (g("Wind onshore", i) != null ? g("Wind onshore", i) : g("Wind", i)) != null ? (g("Wind onshore", i) != null ? g("Wind onshore", i) : g("Wind", i)) / 1000 : NaN]);
+      const conso = power.unix_seconds.map((s, i) => [s,
+        (loadArr && loadArr[i] != null ? loadArr[i] : g("Load", i)) != null ? (loadArr && loadArr[i] != null ? loadArr[i] : g("Load", i)) / 1000 : NaN]);
       const enrMap = new Map(state.enr.map(e => [e[0], e]));
       for (const e of enr) if (isFinite(e[1]) || isFinite(e[2])) enrMap.set(e[0], e);
       state.enr = [...enrMap.values()].sort((a, b) => a[0] - b[0]);
