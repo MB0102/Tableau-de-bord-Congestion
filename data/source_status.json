@@ -1,1 +1,1 @@
-{"price_FR": {"ok": true, "points": 38304, "mode": "recent 15min"}, "power_recent": {"ok": false, "error": "HTTP 400 sur https://api.energy-charts.info/public_power?country=FR&start=2026-10-17&end=2026-12-16"}, "at": "2026-12-15T08:28:35.364631+01:00"}
+{"price_FR": {"ok": true, "points": 38304, "mode": "recent 15min"}, "power_recent": {"ok": false, "error": "HTTP 400 sur https://api.energy-charts.info/public_power?country=FR&start=2026-10-17&end=2026-12-16"}, "at": "2026-12-15T08:40:40.475558+01:00"}
