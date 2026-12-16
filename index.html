@@ -174,7 +174,7 @@ footer a:hover{text-decoration:underline}
 </section>
 
 <section id="mensSec">
-  <h2>À grain mensuel, à jour <span class="sub">calculé en direct, de janvier 2023 à aujourd'hui</span></h2>
+  <h2>À grain mensuel, à jour <span class="sub">calculé en direct depuis les prix DA FR — jusqu'à aujourd'hui ; historique 2023 en backfill nocturne</span></h2>
   <p class="note">Les coûts de redispatch publiés (CRE, SDDR) ne sont disponibles qu'en <b>annuel</b>, et l'API détaillée de RTE (<a href="https://www.data.gouv.fr/datasets/congestion/">dataset « Congestion »</a>, redispatching/countertrading au pas 15 min) demande un <b>jeton gratuit</b>. En attendant, ce panneau montre le <b>signal de congestion à grain mensuel</b>, calculé ici en direct depuis les données publiques (prix DA FR 15 min + production horaire, <a href="https://api.energy-charts.info">energy-charts</a> / SMARD, CC BY 4.0) : heures à prix négatif par mois, prix médian mensuel, et part des heures de midi solaire à prix négatif.</p>
   <div class="chart"><h3>Heures de prix day-ahead négatifs par mois</h3>
     <div class="cap">une barre = un mois, hauteur = heures à prix &lt; 0 €/MWh (données horaires) ; rouge = 2026, année en cours</div>
