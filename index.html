@@ -106,7 +106,7 @@ footer a:hover{text-decoration:underline}
   .ctl.range{min-width:100%}
 }
 </style>
-<!-- v5 : redispatch RTE en deux graphiques mono-axe (Tufte), percentiles pour le profil horaire, public_power country=fr + production_types côté client -->
+<!-- v6 : section "à grain mensuel, à jour" calculée en direct (heures < 0 / mois, prix médian mensuel, midi solaire), données 2026 live, fr_h fusionné -->
 </head>
 <body>
 <div class="wrap">
@@ -129,11 +129,11 @@ footer a:hover{text-decoration:underline}
     <select id="range">
       <option value="30">30 jours</option>
       <option value="90">90 jours</option>
-      <option value="365" selected>1 an</option>
+      <option value="365">1 an</option>
       <option value="2023">année 2023</option>
       <option value="2024">année 2024</option>
       <option value="2025">année 2025</option>
-      <option value="2026">année 2026</option>
+      <option value="2026" selected>année 2026</option>
       <option value="all">tout</option>
       <option value="custom">libre…</option>
     </select>
@@ -171,6 +171,25 @@ footer a:hover{text-decoration:underline}
 <section id="insightSec">
   <h2>À retenir <span class="sub">calculs live + chiffres publiés</span></h2>
   <ul class="insights" id="insights"></ul>
+</section>
+
+<section id="mensSec">
+  <h2>À grain mensuel, à jour <span class="sub">calculé en direct, de janvier 2023 à aujourd'hui</span></h2>
+  <p class="note">Les coûts de redispatch publiés (CRE, SDDR) ne sont disponibles qu'en <b>annuel</b>, et l'API détaillée de RTE (<a href="https://www.data.gouv.fr/datasets/congestion/">dataset « Congestion »</a>, redispatching/countertrading au pas 15 min) demande un <b>jeton gratuit</b>. En attendant, ce panneau montre le <b>signal de congestion à grain mensuel</b>, calculé ici en direct depuis les données publiques (prix DA FR 15 min + production horaire, <a href="https://api.energy-charts.info">energy-charts</a> / SMARD, CC BY 4.0) : heures à prix négatif par mois, prix médian mensuel, et part des heures de midi solaire à prix négatif.</p>
+  <div class="chart"><h3>Heures de prix day-ahead négatifs par mois</h3>
+    <div class="cap">une barre = un mois, hauteur = heures à prix &lt; 0 €/MWh (données horaires) ; rouge = 2026, année en cours</div>
+    <svg id="cNegM" viewBox="0 0 1060 300" role="img" aria-label="Heures de prix négatifs par mois"></svg>
+  </div>
+  <div class="grid2">
+    <div class="chart"><h3>Prix médian par mois (€/MWh)</h3>
+      <div class="cap">médiane mensuelle du prix DA FR ; tiret rouge = 0</div>
+      <svg id="cPrixM" viewBox="0 0 520 300"></svg>
+    </div>
+    <div class="chart"><h3>Midi solaire à prix négatif</h3>
+      <div class="cap">% des heures 10h-15h UTC (midi solaire) à prix &lt; 0, par mois</div>
+      <svg id="cMidiM" viewBox="0 0 520 300"></svg>
+    </div>
+  </div>
 </section>
 
 <section id="redSec">
@@ -293,6 +312,7 @@ const CONFIG = {
 const state = {
   red: null,              // data/redispatch_fr.json
   fr: [], de: [],         // séries 15 min [unix_s, prix]
+  frh: [],                // série horaire fusionnée [unix_s, prix] (backfill 2023 -> now)
   enr: [],                // [unix_s, solaire, éolien]
   conso: [],              // [unix_s, conso GW]
   status: null,
@@ -814,6 +834,93 @@ function renderMix(){
     leg.appendChild(li);
   });
 }
+/* =================== grain mensuel, à jour (calculé depuis prix DA) =================== */
+function hourlyMerged(){
+  // série horaire [unix_s, prix] : fr_h (backfill) + fr 15 min agrégé (récent)
+  const m = new Map();
+  for (const p of state.frh) m.set(p[0], p[1]);
+  for (const b of aggregate(state.fr, 60, 0, Date.now() + 864e5)) m.set(Math.floor(b[0] / 1000), b[1]);
+  return [...m.entries()].map(([k, v]) => [k, v]).sort((a, b) => a[0] - b[0]);
+}
+function monthsSeries(){
+  const byM = new Map();
+  for (const [t, p] of hourlyMerged()){
+    const d = new Date(t * 1000);
+    const k = d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0");
+    if (!byM.has(k)) byM.set(k, { n: 0, neg: 0, vals: [], midiN: 0, midiNeg: 0 });
+    const b = byM.get(k);
+    b.n++; b.vals.push(p); if (p < 0) b.neg++;
+    const hh = d.getUTCHours();
+    if (hh >= 10 && hh < 15){ b.midiN++; if (p < 0) b.midiNeg++; }
+  }
+  return [...byM.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1)
+    .map(([k, v]) => ({ k, year: +k.slice(0, 4), month: +k.slice(5),
+      n: v.n, neg: v.neg, med: median(v.vals),
+      midiPct: v.midiN ? 100 * v.midiNeg / v.midiN : NaN }));
+}
+const MLAB = k => MONTHS[+k.slice(5) - 1] + " " + k.slice(2, 4);
+/* barres mensuelles d'heures négatives, full width */
+function renderNegM(){
+  const svg = $("cNegM"); svg.innerHTML = "";
+  const ms = monthsSeries(); if (!ms.length) return;
+  const W = 1060, H = 300, p = { l: 46, r: 14, t: 14, b: 26 };
+  const w = W - p.l - p.r, h = H - p.t - p.b;
+  const maxV = Math.max(...ms.map(m => m.neg)) * 1.18;
+  const bw = w / ms.length;
+  const yT = niceTicks(0, maxV, 4).ticks.map(v => ({ v, min: 0, max: maxV }));
+  axes(svg, p.l, p.t, w, h,
+    { ticks: ms.map((m, i) => ({ v: i })), min: -0.5, max: ms.length - 0.5 },
+    yT, v => fmtInt.format(v) + " h",
+    i => (ms[i] && ms[i].month === 1) ? String(ms[i].year) : "");
+  const yOf = v => p.t + h - v / maxV * h;
+  let maxM = ms[0];
+  ms.forEach((m, i) => {
+    const x = p.l + i * bw + bw * 0.08, bwid = bw * 0.84;
+    const y = yOf(m.neg);
+    const fill = m.year >= new Date().getUTCFullYear() ? CONFIG.negColor : "#aeb4bd";
+    const r = el("rect", { x, y, width: bwid, height: Math.max(m.neg > 0 ? 1.5 : 0, p.t + h - y), fill, rx: 0.5 }, svg);
+    if (m.neg > 0 && (m.year >= new Date().getUTCFullYear() || m.neg === Math.max(...ms.map(q => q.neg))))
+      txt(svg, x + bwid / 2, y - 4, fmtInt.format(m.neg), { "text-anchor": "middle", "font-size": 9, fill: CONFIG.ink });
+    if (m.neg > maxM.neg) maxM = m;
+    r.addEventListener("mousemove", e => showTip(MLAB(m.k) + " " + m.year + "\n" + fmtInt.format(m.neg) + " h à prix < 0 sur " + m.n + " h\nprix médian du mois : " + eur(m.med) + "\n" + (isFinite(m.midiPct) ? fmt1.format(m.midiPct) + " % des heures 10h-15h UTC < 0" : ""), e.clientX, e.clientY));
+    r.addEventListener("mouseleave", hideTip);
+  });
+}
+/* courbe mensuelle générique (prix médian ou % midi) */
+function renderMonthLine(svgId, valOf, unitFmt, color, fill){
+  const svg = $(svgId); svg.innerHTML = "";
+  const ms = monthsSeries(); if (!ms.length) return;
+  const W = CONFIG.M, H = 300, p = { l: 46, r: 40, t: 14, b: 26 };
+  const w = W - p.l - p.r, h = H - p.t - p.b;
+  const vals = ms.map(valOf).filter(isFinite);
+  let lo = Math.min(0, ...vals), hi = Math.max(...vals);
+  lo *= 1.08; hi = hi * 1.08 + (hi === 0 ? 1 : 0);
+  if (hi <= lo) hi = lo + 1;
+  const xOf = i => p.l + (i + 0.5) / ms.length * w;
+  const yOf = v => p.t + h - (v - lo) / (hi - lo) * h;
+  if (lo < 0) el("line", { x1: p.l, y1: yOf(0), x2: p.l + w, y2: yOf(0), stroke: CONFIG.negColor, "stroke-dasharray": "4 3", "stroke-width": 1 }, svg);
+  const yT = niceTicks(lo, hi, 5).ticks.map(v => ({ v, min: lo, max: hi }));
+  axes(svg, p.l, p.t, w, h,
+    { ticks: ms.map((m, i) => ({ v: i })), min: -0.5, max: ms.length - 0.5 },
+    yT, v => unitFmt(v),
+    i => (ms[i] && ms[i].month === 1) ? String(ms[i].year) : "");
+  const pts = ms.map((m, i) => [xOf(i), yOf(valOf(m))]).filter(q => isFinite(q[1]));
+  if (fill) el("path", { d: areaPath(pts, yOf(Math.max(lo, 0))), fill }, svg);
+  el("path", { d: linePath(pts), fill: "none", stroke: color, "stroke-width": 1.8 }, svg);
+  // direct label sur le dernier point
+  const last = pts[pts.length - 1], lm = ms[ms.length - 1];
+  if (last) txt(svg, Math.min(last[0] + 6, p.l + w - 2), last[1] + 3.5, unitFmt(valOf(lm)) + " · " + MLAB(lm.k) + " " + lm.year,
+    { fill: color, "font-size": 10, "font-weight": 600, "text-anchor": last[0] + 70 > p.l + w ? "end" : "start" });
+  svg.addEventListener("mousemove", e => {
+    const r = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(ms.length - 1, Math.floor((e.clientX - r.left - p.l) / r.width * ms.length)));
+    const m = ms[i];
+    showTip(MLAB(m.k) + " " + m.year + "\n" + unitFmt(valOf(m)) + "\n" + fmtInt.format(m.neg) + " h < 0 sur " + m.n + " h · médiane " + eur(m.med), e.clientX, e.clientY);
+  });
+  svg.addEventListener("mouseleave", hideTip);
+}
+function renderPrixM(){ renderMonthLine("cPrixM", m => m.med, v => fmt1.format(v), CONFIG.accent, "rgba(31,111,178,.08)"); }
+function renderMidiM(){ renderMonthLine("cMidiM", m => m.midiPct, v => fmt1.format(v) + " %", CONFIG.solar, "rgba(217,154,38,.10)"); }
 </script>
 <script>
 "use strict";
@@ -829,12 +936,17 @@ function renderKpis(){
   const data = aggregate(state.fr, state.gran, from, to);
   const neg = data.filter(d => d[1] < 0);
   const minP = data.length ? Math.min(...data.map(d => d[1])) : NaN;
+  // 2026 à ce jour, depuis la série horaire fusionnée
+  const yNow = new Date().getUTCFullYear();
+  const h26 = hourlyMerged().filter(p => new Date(p[0] * 1000).getUTCFullYear() === yNow);
+  const neg26 = h26.filter(p => p[1] < 0).length;
   const kpis = [
     { k: "coût redispatch RTE 2024", v: "~" + fmtInt.format(tot.me || 150) + " <small>M€</small>", s: "SDDR 2025, fiches 10 & 12 — volume ~2 TWh", cls: "" },
     { k: "fermeté 2025 (art. 19§5)", v: fmt1.format((fer["2025"] || {}).me || 99.6) + " <small>M€</small>", s: "CRE rapport n°2026-03 (2023 : 65,9 · 2024 : 36,8)", cls: "warn" },
     { k: "volume redispatch 2024", v: "~" + fmt1.format(tot.twh || 2) + " <small>TWh</small>", s: "SDDR 2025 fiche 12 (Allemagne : 24-32 TWh/an)", cls: "" },
     { k: "projection 2035", v: (proj[0] ? fmtInt.format(proj[0].me) : "500") + " <small>M€ réf.</small>", s: "jusqu'à ~3 Md€ sans renforcement du réseau (fiche 10)", cls: "warn" },
     { k: "heures prix < 0 (période)", v: fmtInt.format(neg.length) + " <small>h</small>", s: data.length ? fmt1.format(100 * neg.length / data.length) + " % de la fenêtre affichée" : "pas de données", cls: neg.length ? "warn" : "" },
+    { k: "heures < 0 en " + yNow + " à ce jour", v: fmtInt.format(neg26) + " <small>h</small>", s: "calcul live (prix DA FR horaire) — CRE : 568 h au 08/10/2026, record battu", cls: "warn" },
     { k: "prix min (période)", v: isNaN(minP) ? "—" : eur(minP), s: data.length ? "prix DA FR, fenêtre affichée" : "pas de données", cls: isFinite(minP) && minP < 0 ? "warn" : "" }
   ];
   for (const k of kpis){
@@ -858,6 +970,13 @@ function renderInsights(){
   const from = state.zoomWin ? state.zoomWin[0] : state.from;
   const to = state.zoomWin ? state.zoomWin[1] : state.to;
   const data = aggregate(state.fr, state.gran, from, to);
+  // 2026 à ce jour (série horaire fusionnée)
+  const yNow = new Date().getUTCFullYear();
+  const hNow = hourlyMerged().filter(p => new Date(p[0] * 1000).getUTCFullYear() === yNow);
+  const negNow = hNow.filter(p => p[1] < 0).length;
+  if (hNow.length && negNow)
+    items.push({ calc: true, html: "Depuis le 1er janvier " + yNow + ", <b>" + fmtInt.format(negNow) + " heures à prix négatif</b> en calcul direct (prix DA FR), sur " + fmtInt.format(hNow.length) + " heures observées — la CRE comptait déjà <b>568 h au 08/10/2026</b>, record annuel battu.",
+      src: "calculé depuis api.energy-charts.info (prix DA FR) + CRE Éclairage n°2 (21/10/2026)" });
   if (data.length){
     const neg = data.filter(d => d[1] < 0);
     const med = median(data.map(d => d[1]));
@@ -931,7 +1050,7 @@ function renderDiag(){
   const s = state.status || {};
   const lines = [];
   lines.push("prix DA FR (15 min) : " + (state.fr.length ? state.fr.length + " points, du " + fmtDateTime(state.fr[0][0]*1000) + " au " + fmtDateTime(state.fr[state.fr.length-1][0]*1000) : "pas de données"));
-  lines.push("prix DA FR (horaire) : " + (state.fr.length ? "agrégé depuis le 15 min" : "—"));
+  lines.push("prix DA FR (horaire fusionné, grain mensuel) : " + (state.frh.length ? state.frh.length + " points, du " + fmtDateTime(state.frh[0][0]*1000) + " au " + fmtDateTime(state.frh[state.frh.length-1][0]*1000) : "—"));
   lines.push("EnR (horaire) : " + (state.enr.length ? state.enr.length + " points" : "pas de données"));
   lines.push("conso (horaire) : " + (state.conso.length ? state.conso.length + " points" : "pas de données"));
   lines.push("source live energy-charts : " + (state.live ? "OK (cache navigateur 1 h)" : "indisponible, données du dépôt utilisées"));
@@ -955,6 +1074,7 @@ async function loadLocal(){
   try {
     const p = await loadJson(CONFIG.priceJson);
     state.fr = (p.fr_15 && p.fr_15.length ? p.fr_15 : p.fr_h) || [];
+    state.frh = p.fr_h || [];
     const eh = p.enr_h || [];   // entrées [t, solar_GW, wind_GW, load_GW]
     state.enr = eh.map(e => [e[0], e[1], e[2]]);
     state.conso = eh.filter(e => e[3] != null).map(e => [e[0], e[3]]);
@@ -984,6 +1104,10 @@ async function fetchLive(){
       for (const p of fresh) map.set(p[0], p[1]);
       state.fr = [...map.entries()].map(([k, v]) => [k, v]).sort((a, b) => a[0] - b[0]);
       state.live = true;
+      // fusion horaire pour les agrégats mensuels (fr_h + 15 min agrégé)
+      const hm = new Map(state.frh.map(p => [p[0], p[1]]));
+      for (const b of aggregate(state.fr, 60, 0, Date.now() + 864e5)) hm.set(Math.floor(b[0] / 1000), b[1]);
+      state.frh = [...hm.entries()].map(([k, v]) => [k, v]).sort((a, b) => a[0] - b[0]);
     }
     if (power && power.unix_seconds){
       // /public_power renvoie production_types: [{name, data:[...]}], plus éventuellement "load"
@@ -1046,6 +1170,7 @@ function applyZoom(){
 function renderAll(){
   computeRangeIfNeeded();
   renderKpis(); renderInsights(); renderRed();
+  renderNegM(); renderPrixM(); renderMidiM();
   renderPrice(); renderHeat(); renderProf(); renderSol(); renderNeg(); renderMod(); renderMix();
   renderTable(); renderDiag();
 }
